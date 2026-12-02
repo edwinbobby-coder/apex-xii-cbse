@@ -1097,6 +1097,7 @@ function bindEvents() {
   if ($('#clearFiltersBtn')) {
     $('#clearFiltersBtn').onclick = () => {
       state.filters = {
+        classLevel: state.filters.classLevel || '12',
         stream: 'all', category: 'ALL', subject: '', year: '', status: '',
         search: '', onlyBookmarked: false, onlyCached: false, onlyWithMs: false
       };
@@ -1107,7 +1108,7 @@ function bindEvents() {
       $('#onlyBookmarked').checked = false;
       $('#onlyCached').checked = false;
       $('#onlyWithMs').checked = false;
-      $$('#streamPills .pill').forEach((p) => p.classList.toggle('active', p.dataset.stream === 'all'));
+      applyClassLevelUI();
       $$('#categoryPills .pill').forEach((p) => p.classList.toggle('active', p.dataset.cat === 'ALL'));
       renderSubjectDock();
       renderPapers();
