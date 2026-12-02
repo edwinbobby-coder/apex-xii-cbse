@@ -13,6 +13,8 @@ import {
   saveUserState,
   loadProfileByKey,
   saveProfileByKey,
+  loadStreakBoard,
+  upsertStreakBoardEntry,
   safeFileName
 } from './lib/storage.mjs';
 import { syncAllOfficialCBSE, normalizeSubject, subjectKey, inferStreams } from './lib/cbse-scraper.mjs';
@@ -390,6 +392,56 @@ const server = http.createServer(async (req, res) => {
       state.timerLogs = state.timerLogs.slice(0, 50);
       saveUserState(state);
       return sendJson(res, 200, { ok: true, timerLogs: state.timerLogs });
+    }
+
+    // 8c. Streak Board (Leaderboard of active student streaks & XP)
+    if (req.method === 'GET' && pathname === '/api/streak-board') {
+      const cls = reqUrl.searchParams.get('classLevel') || 'all';
+      const all = loadStreakBoard();
+      const filtered = cls === '10' || cls === '12'
+        ? all.filter((e) => e.classLevel === cls)
+        : all;
+      filtered.sort((a, b) => {
+        if (b.currentStreak !== a.currentStreak) return b.currentStreak - a.currentStreak;
+        if (b.xp !== a.xp) return b.xp - a.xp;
+        return b.bestStreak - a.bestStreak;
+      });
+      return sendJson(res, 200, {
+        totalContenders: all.length,
+        entries: filtered.slice(0, 100)
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/streak-board/sync') {
+      const body = await readJsonBody(req);
+      const clientId = String(body.clientId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+      const name = String(body.name || '').trim().slice(0, 40);
+      if (clientId.length < 6) {
+        return sendJson(res, 400, { error: 'Invalid clientId' });
+      }
+      if (!name) {
+        return sendJson(res, 400, { error: 'Please enter your display name to join the Streak Board.' });
+      }
+
+      const clampInt = (val, max) => Math.max(0, Math.min(max, Math.floor(Number(val) || 0)));
+      const currentStreak = clampInt(body.currentStreak, 1000);
+      const bestStreak = Math.max(currentStreak, clampInt(body.bestStreak, 1000));
+
+      const entries = upsertStreakBoardEntry({
+        clientId,
+        name,
+        school: String(body.school || '').trim().slice(0, 50),
+        classLevel: body.classLevel === '10' ? '10' : '12',
+        currentStreak,
+        bestStreak,
+        xp: clampInt(body.xp, 500000),
+        solvedCount: clampInt(body.solvedCount, 5000),
+        watchedCount: clampInt(body.watchedCount, 5000),
+        activeDaysCount: clampInt(body.activeDaysCount, 2000),
+        rankTitle: String(body.rankTitle || 'ROOKIE').trim().slice(0, 24)
+      });
+
+      return sendJson(res, 200, { ok: true, entries: entries.slice(0, 100) });
     }
 
     // 9. Import custom paper by URL (from web search, Telegram, Drive, etc.)

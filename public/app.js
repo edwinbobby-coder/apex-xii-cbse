@@ -34,6 +34,8 @@ const state = {
     onlyWithMs: false
   },
   pageLimit: 36,
+  streakBoardClass: 'all',
+  streakEntries: [],
   activePaper: null,
   activeView: 'paper', // 'paper' | 'ms' | 'split' | 'topper'
   activeZipFiles: [],
@@ -276,26 +278,23 @@ function renderSubjectDock() {
   `).join('');
 }
 
-function renderHeroWidgets() {
-  const prof = state.userState.profile || {};
-  const cls = state.filters.classLevel;
-  const greetEl = $('#heroGreeting');
-  if (greetEl) {
-    greetEl.textContent = prof.name
-      ? `WELCOME BACK, ${prof.name.toUpperCase()} • CLASS ${cls} (${prof.boardYear || '2026-27'})`
-      : `CLASS ${cls} • READY FOR ${prof.boardYear || '2026-27'} CBSE BOARDS`;
+function getOrCreateClientId() {
+  let cid = localStorage.getItem('apex_client_id');
+  if (!cid) {
+    cid = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem('apex_client_id', cid);
   }
+  return cid;
+}
 
-  // Board countdown
-  const picker = $('#examDatePicker');
-  const savedDate = localStorage.getItem('apex12_exam_date') || '2027-02-15';
-  if (picker && picker.value !== savedDate) picker.value = savedDate;
-  const targetMs = new Date(`${savedDate}T09:00:00`).getTime();
-  const days = Math.max(0, Math.ceil((targetMs - Date.now()) / (1000 * 60 * 60 * 24)));
-  if ($('#countdownDays')) $('#countdownDays').textContent = `${days} Days`;
-  if ($('#countdownLabel')) $('#countdownLabel').textContent = `Target Date: ${savedDate}`;
+function getLocalDateStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
-  // XP & Rank
+function computeUserMetrics() {
   const papers = Object.values(state.userState.papers || {});
   const videos = Object.values(state.userState.videos || {});
   const solvedCount = papers.filter((p) => p.status === 'solved').length;
@@ -316,6 +315,228 @@ function renderHeroWidgets() {
     if (xp >= t.min) tier = t;
   }
 
+  const rawDays = [...new Set(state.userState.streak?.activeDays || [])].sort();
+  const daySet = new Set(rawDays);
+
+  // Calculate current streak (counting back from today, or yesterday if not active today yet)
+  let currentStreak = 0;
+  const cursor = new Date();
+  if (!daySet.has(getLocalDateStr(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (daySet.has(getLocalDateStr(cursor))) {
+    currentStreak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  // Calculate best streak across all recorded days
+  let bestStreak = currentStreak;
+  let run = 0;
+  let prevTime = null;
+  for (const ds of rawDays) {
+    const t = new Date(`${ds}T00:00:00`).getTime();
+    if (prevTime !== null && Math.round((t - prevTime) / 86400000) === 1) {
+      run++;
+    } else {
+      run = 1;
+    }
+    if (run > bestStreak) bestStreak = run;
+    prevTime = t;
+  }
+
+  return {
+    xp,
+    tier,
+    solvedCount,
+    watchedCount,
+    currentStreak,
+    bestStreak,
+    daySet,
+    activeDaysCount: rawDays.length
+  };
+}
+
+function recordStudyActivity(autoPublish = true) {
+  const today = getLocalDateStr();
+  const days = new Set(state.userState.streak?.activeDays || []);
+  const changed = !days.has(today);
+  days.add(today);
+  state.userState.streak = { activeDays: [...days].sort() };
+  writeLocalUserState(state.userState);
+  renderHeroWidgets();
+  if (changed) renderMyStreakSection();
+
+  if (autoPublish && localStorage.getItem('apex_streak_joined') === '1' && state.userState.profile?.name) {
+    syncMyStreakToBoard(true).catch(() => {});
+  }
+}
+
+async function syncMyStreakToBoard(silent = false) {
+  const name = ($('#sbNameInput')?.value || state.userState.profile?.name || '').trim();
+  const school = ($('#sbSchoolInput')?.value || state.userState.profile?.school || '').trim();
+  if (!name) {
+    if (!silent) showToast('Enter your Display Name first!');
+    return;
+  }
+
+  // Keep profile name/school in sync
+  state.userState.profile = { ...(state.userState.profile || {}), name, school };
+  writeLocalUserState(state.userState);
+  populateProfileForm();
+
+  // Ensure today counts when joining/posting streak
+  recordStudyActivity(false);
+  const m = computeUserMetrics();
+
+  const resp = await api('/api/streak-board/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      clientId: getOrCreateClientId(),
+      name,
+      school,
+      classLevel: state.filters.classLevel,
+      currentStreak: m.currentStreak,
+      bestStreak: m.bestStreak,
+      xp: m.xp,
+      solvedCount: m.solvedCount,
+      watchedCount: m.watchedCount,
+      activeDaysCount: m.activeDaysCount,
+      rankTitle: m.tier.name
+    })
+  });
+
+  localStorage.setItem('apex_streak_joined', '1');
+  if (!silent) {
+    if ($('#sbJoinNotice')) $('#sbJoinNotice').textContent = 'Live on Streak Board ✓';
+    showToast(`🔥 Posted ${m.currentStreak}-day streak to the Streak Board!`);
+    await loadStreakBoard();
+  } else if (resp.entries) {
+    state.streakEntries = resp.entries;
+  }
+}
+
+function renderMyStreakSection() {
+  const kpiEl = $('#myStreakKpis');
+  const heatEl = $('#streakHeatmap');
+  if (!kpiEl || !heatEl) return;
+
+  const m = computeUserMetrics();
+  kpiEl.innerHTML = `
+    <div class="streak-kpi-box">
+      <div class="streak-kpi-val">🔥 ${m.currentStreak}d</div>
+      <div class="muted">Current Streak</div>
+    </div>
+    <div class="streak-kpi-box">
+      <div class="streak-kpi-val" style="color:var(--accent);">🏅 ${m.bestStreak}d</div>
+      <div class="muted">Best Streak</div>
+    </div>
+    <div class="streak-kpi-box">
+      <div class="streak-kpi-val" style="color:var(--success);">${m.activeDaysCount}</div>
+      <div class="muted">Active Study Days</div>
+    </div>
+  `;
+
+  const todayStr = getLocalDateStr();
+  const cells = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = getLocalDateStr(d);
+    const active = m.daySet.has(ds);
+    const isToday = ds === todayStr;
+    cells.push(`<div class="heat-cell ${active ? 'active' : ''} ${isToday ? 'today' : ''}" title="${ds}${active ? ' • Studied ✓' : ' • No activity'}"></div>`);
+  }
+  heatEl.innerHTML = cells.join('');
+
+  if ($('#sbNameInput') && !$('#sbNameInput').value && state.userState.profile?.name) {
+    $('#sbNameInput').value = state.userState.profile.name;
+  }
+  if ($('#sbSchoolInput') && !$('#sbSchoolInput').value && state.userState.profile?.school) {
+    $('#sbSchoolInput').value = state.userState.profile.school;
+  }
+}
+
+async function loadStreakBoard() {
+  renderMyStreakSection();
+  const data = await api(`/api/streak-board?classLevel=${encodeURIComponent(state.streakBoardClass)}`);
+  state.streakEntries = data.entries || [];
+  const entries = state.streakEntries;
+  const myId = getOrCreateClientId();
+
+  if ($('#sbContenderCount')) {
+    $('#sbContenderCount').textContent = `${data.totalContenders || entries.length} active students on the board`;
+  }
+
+  const podiumEl = $('#streakPodium');
+  const listEl = $('#streakList');
+  if (!podiumEl || !listEl) return;
+
+  if (!entries.length) {
+    podiumEl.innerHTML = '';
+    listEl.innerHTML = `
+      <div class="panel-card" style="text-align:center; padding:26px;">
+        <h3>Be the first on the Streak Board!</h3>
+        <p class="muted">Enter your name above and click <b>🔥 Post / Update My Streak</b> to claim #1.</p>
+      </div>`;
+    return;
+  }
+
+  const medals = ['🥇', '🥈', '🥉'];
+  podiumEl.innerHTML = entries.slice(0, 3).map((e, idx) => `
+    <div class="podium-card rank-${idx + 1}">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:1.25rem;">${medals[idx]} #${idx + 1}</span>
+        <span class="badge">${e.classLevel === '10' ? 'Class 10' : 'Class 12'}</span>
+      </div>
+      <h3 style="margin:0 0 2px; font-size:1rem;">${escapeHtml(e.name)} ${e.clientId === myId ? '<span class="badge badge-qb">YOU</span>' : ''}</h3>
+      <p class="muted">${escapeHtml(e.school || e.rankTitle || 'APEX Contender')}</p>
+      <div style="display:flex; justify-content:space-between; margin-top:10px; font-weight:800; font-size:0.88rem;">
+        <span style="color:#f59e0b;">🔥 ${e.currentStreak}d streak</span>
+        <span style="color:var(--accent);">${e.xp} XP</span>
+      </div>
+    </div>
+  `).join('');
+
+  listEl.innerHTML = entries.map((e, idx) => `
+    <div class="streak-row ${e.clientId === myId ? 'is-me' : ''}">
+      <span class="streak-rank-num">#${idx + 1}</span>
+      <div>
+        <strong>${escapeHtml(e.name)}</strong>
+        ${e.clientId === myId ? '<span class="badge badge-qb" style="margin-left:6px;">YOU</span>' : ''}
+        <span class="mini-tag" style="margin-left:6px;">Class ${escapeHtml(e.classLevel || '12')}</span>
+        ${e.school ? `<div class="muted">${escapeHtml(e.school)}</div>` : ''}
+      </div>
+      <span style="color:#f59e0b; font-weight:800;">🔥 ${e.currentStreak}d <span class="muted">(best ${e.bestStreak}d)</span></span>
+      <span class="hide-sm muted">✓ ${e.solvedCount || 0} papers • 🎥 ${e.watchedCount || 0}</span>
+      <span style="text-align:right; font-weight:800; color:var(--accent);">${e.xp} XP</span>
+    </div>
+  `).join('');
+}
+
+function renderHeroWidgets() {
+  const prof = state.userState.profile || {};
+  const cls = state.filters.classLevel;
+  const greetEl = $('#heroGreeting');
+  if (greetEl) {
+    greetEl.textContent = prof.name
+      ? `WELCOME BACK, ${prof.name.toUpperCase()} • CLASS ${cls} (${prof.boardYear || '2026-27'})`
+      : `CLASS ${cls} • READY FOR ${prof.boardYear || '2026-27'} CBSE BOARDS`;
+  }
+
+  // Board countdown
+  const picker = $('#examDatePicker');
+  const savedDate = localStorage.getItem('apex12_exam_date') || '2027-02-15';
+  if (picker && picker.value !== savedDate) picker.value = savedDate;
+  const targetMs = new Date(`${savedDate}T09:00:00`).getTime();
+  const days = Math.max(0, Math.ceil((targetMs - Date.now()) / (1000 * 60 * 60 * 24)));
+  if ($('#countdownDays')) $('#countdownDays').textContent = `${days} Days`;
+  if ($('#countdownLabel')) $('#countdownLabel').textContent = `Target Date: ${savedDate}`;
+
+  // XP & Rank
+  const m = computeUserMetrics();
+  const { xp, tier, solvedCount, watchedCount, currentStreak } = m;
+
   const pct = tier.next > tier.min
     ? Math.min(100, Math.max(6, Math.round(((xp - tier.min) / (tier.next - tier.min)) * 100)))
     : 100;
@@ -324,7 +545,7 @@ function renderHeroWidgets() {
   if ($('#xpValue')) $('#xpValue').textContent = `${xp} XP`;
   if ($('#xpBarFill')) $('#xpBarFill').style.width = `${pct}%`;
   if ($('#nextRankText')) $('#nextRankText').textContent = tier.name === 'ALL-INDIA TOPPER' ? '🏆 Peak Rank Unlocked!' : `Next: ${tier.nextName} (${tier.next} XP)`;
-  if ($('#streakText')) $('#streakText').textContent = `🔥 ${solvedCount} Solved • ${watchedCount} Classes`;
+  if ($('#streakText')) $('#streakText').textContent = `🔥 ${currentStreak}d Streak • ${solvedCount} Solved • ${watchedCount} Classes`;
 }
 
 function populateFilterDropdowns() {
@@ -523,6 +744,7 @@ async function openWorkspace(paperId) {
 
   $('#workspaceModal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
+  recordStudyActivity();
 
   await switchWorkspaceView('paper');
 }
@@ -647,7 +869,7 @@ async function savePaperPatch(paperId, patch) {
     state.userState.papers[paperId] = res.paper;
     writeLocalUserState(state.userState);
   }
-  renderHeroWidgets();
+  recordStudyActivity();
 }
 
 /* ================= TIMER ================= */
@@ -1247,6 +1469,30 @@ function bindEvents() {
     }
   };
 
+  // Streak Board events
+  if ($('#streakJoinForm')) {
+    $('#streakJoinForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await syncMyStreakToBoard(false);
+      } catch (err) {
+        showToast(`Could not post streak: ${err.message}`);
+      }
+    };
+  }
+  if ($('#sbClassPills')) {
+    $('#sbClassPills').onclick = (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      state.streakBoardClass = btn.dataset.sbcls || 'all';
+      $$('#sbClassPills .pill').forEach((p) => p.classList.toggle('active', p === btn));
+      loadStreakBoard();
+    };
+  }
+  if ($('#sbRefreshBtn')) {
+    $('#sbRefreshBtn').onclick = () => loadStreakBoard();
+  }
+
   // Video Classes events
   $('#videoLangPills').onclick = (e) => {
     const btn = e.target.closest('.pill');
@@ -1585,7 +1831,7 @@ function saveVideoPatch(videoId, patch) {
     updatedAt: new Date().toISOString()
   };
   writeLocalUserState(state.userState);
-  renderHeroWidgets();
+  recordStudyActivity();
 }
 
 function getFilteredVideos() {
@@ -1689,4 +1935,5 @@ window.openWorkspace = openWorkspace;
   bindEvents();
   updateTimerDisplay();
   await Promise.all([loadAllData(), loadAlternativeSources(), loadVideoCatalog()]);
+  loadStreakBoard().catch(() => {});
 })();

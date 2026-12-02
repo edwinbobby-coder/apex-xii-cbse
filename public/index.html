@@ -32,6 +32,7 @@
       <button class="nav-tab active" data-tab="library">⚡ Papers Arena</button>
       <button class="nav-tab" data-tab="videos">🎥 Video Classes</button>
       <button class="nav-tab" data-tab="other-means">🌐 Other Means &amp; Web</button>
+      <button class="nav-tab" data-tab="streak">🔥 Streak Board</button>
       <button class="nav-tab" data-tab="progress">🏆 My Info &amp; Rank</button>
     </nav>
 
@@ -274,6 +275,60 @@
             <input type="text" id="altSubjectFilter" class="input input-sm" placeholder="Filter links by subject..." />
           </div>
           <div id="altSourcesGrid" class="alt-sources-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2B: STREAK BOARD -->
+    <section id="tab-streak" class="tab-panel">
+      <div class="other-means-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>🔥 My Study Streak</h2>
+              <p class="muted">Every day you practice a paper, run the exam timer, or watch a video class extends your streak.</p>
+            </div>
+          </div>
+          <div class="streak-kpis" id="myStreakKpis"></div>
+          <div style="margin-top:14px;">
+            <div class="muted" style="font-weight:700; margin-bottom:8px;">Last 30 Days Activity</div>
+            <div id="streakHeatmap" class="streak-heatmap"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>🚀 Join / Update Live Streak Board</h2>
+          <p class="muted">Share your daily study streak and XP on the APEX Streak Board to stay motivated alongside other Class 10 &amp; 12 students.</p>
+          <form id="streakJoinForm" class="stack-form">
+            <div class="two-col">
+              <input type="text" id="sbNameInput" class="input" placeholder="Your Display Name (e.g. Aarav S.)" required />
+              <input type="text" id="sbSchoolInput" class="input" placeholder="School / City (optional)" />
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-glow">🔥 Post / Update My Streak</button>
+              <span id="sbJoinNotice" class="muted"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card span-2">
+          <div class="panel-header">
+            <div>
+              <h2>🏆 APEX Users Streak Leaderboard</h2>
+              <p class="muted" id="sbContenderCount">Loading leaderboard...</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <div class="pill-group" id="sbClassPills">
+                <button class="pill active" data-sbcls="all">All Students</button>
+                <button class="pill" data-sbcls="12">Class 12</button>
+                <button class="pill" data-sbcls="10">Class 10</button>
+              </div>
+              <button id="sbRefreshBtn" class="btn btn-secondary btn-sm">↻ Refresh</button>
+            </div>
+          </div>
+
+          <div id="streakPodium" class="streak-podium"></div>
+          <div id="streakList" class="streak-list"></div>
         </div>
       </div>
     </section>

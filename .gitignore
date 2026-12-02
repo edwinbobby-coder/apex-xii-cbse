@@ -2,6 +2,7 @@ downloads/
 uploads/
 dist/
 data/user-state.json
+data/streak-board.json
 data/profiles/
 .DS_Store
 Thumbs.db
