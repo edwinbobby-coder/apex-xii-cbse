@@ -15,9 +15,11 @@ const state = {
   videoFilters: {
     language: 'all',
     subject: '',
+    query: '',
     onlySaved: false,
     onlyWatched: false
   },
+  videoPageLimit: 36,
   activeVideo: null,
   filters: {
     classLevel: '12',
@@ -1250,12 +1252,19 @@ function bindEvents() {
     const btn = e.target.closest('.pill');
     if (!btn) return;
     state.videoFilters.language = btn.dataset.lang;
+    state.videoPageLimit = 36;
     $$('#videoLangPills .pill').forEach((p) => p.classList.toggle('active', p === btn));
     renderVideos();
   };
-  $('#videoSubjectSelect').onchange = (e) => { state.videoFilters.subject = e.target.value; renderVideos(); };
-  $('#onlySavedVideos').onchange = (e) => { state.videoFilters.onlySaved = e.target.checked; renderVideos(); };
-  $('#onlyWatchedVideos').onchange = (e) => { state.videoFilters.onlyWatched = e.target.checked; renderVideos(); };
+  $('#videoSubjectSelect').onchange = (e) => { state.videoFilters.subject = e.target.value; state.videoPageLimit = 36; renderVideos(); };
+  $('#onlySavedVideos').onchange = (e) => { state.videoFilters.onlySaved = e.target.checked; state.videoPageLimit = 36; renderVideos(); };
+  $('#onlyWatchedVideos').onchange = (e) => { state.videoFilters.onlyWatched = e.target.checked; state.videoPageLimit = 36; renderVideos(); };
+  if ($('#videoLocalFilter')) {
+    $('#videoLocalFilter').oninput = (e) => { state.videoFilters.query = e.target.value; state.videoPageLimit = 36; renderVideos(); };
+  }
+  if ($('#loadMoreVideosBtn')) {
+    $('#loadMoreVideosBtn').onclick = () => { state.videoPageLimit += 36; renderVideos(); };
+  }
 
   $('#videoSearchForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -1581,6 +1590,7 @@ function saveVideoPatch(videoId, patch) {
 
 function getFilteredVideos() {
   const vf = state.videoFilters;
+  const q = (vf.query || '').trim().toLowerCase();
   return state.videos.filter((v) => {
     if ((v.classLevel || '12') !== state.filters.classLevel) return false;
     if (vf.language !== 'all' && v.language !== vf.language) return false;
@@ -1588,6 +1598,10 @@ function getFilteredVideos() {
     const tr = getVideoTracking(v.id);
     if (vf.onlySaved && !tr.saved) return false;
     if (vf.onlyWatched && !tr.watched) return false;
+    if (q) {
+      const hay = `${v.title} ${v.channel} ${v.subject} ${v.language}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
 }
@@ -1596,9 +1610,13 @@ function renderVideos() {
   const grid = $('#videosGrid');
   if (!grid) return;
   const list = getFilteredVideos();
-  $('#videoResultsCount').textContent = `Showing ${list.length} video classes (${state.videoFilters.language === 'all' ? 'All 4 Languages' : state.videoFilters.language.toUpperCase()})`;
+  const visible = list.slice(0, state.videoPageLimit || 36);
+  $('#videoResultsCount').textContent = `Showing ${visible.length} of ${list.length} video classes (${state.videoFilters.language === 'all' ? 'All 4 Languages' : state.videoFilters.language.toUpperCase()})`;
+  if ($('#loadMoreVideosBtn')) {
+    $('#loadMoreVideosBtn').classList.toggle('hidden', visible.length >= list.length);
+  }
 
-  if (!list.length) {
+  if (!visible.length) {
     grid.innerHTML = `
       <div class="panel-card" style="grid-column: 1 / -1; text-align:center; padding:30px;">
         <h3>No cached video classes match this filter</h3>
@@ -1608,7 +1626,7 @@ function renderVideos() {
   }
 
   const langLabels = { english: 'English', hindi: 'Hindi', malayalam: 'Malayalam', tamil: 'Tamil' };
-  grid.innerHTML = list.map((v) => {
+  grid.innerHTML = visible.map((v) => {
     const tr = getVideoTracking(v.id);
     const thumb = v.thumbnail || `https://i.ytimg.com/vi/${escapeHtml(v.videoId || '')}/hqdefault.jpg`;
     return `
