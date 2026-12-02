@@ -20,6 +20,7 @@ const state = {
   },
   activeVideo: null,
   filters: {
+    classLevel: '12',
     stream: 'all',
     category: 'ALL',
     subject: '',
@@ -170,11 +171,13 @@ async function loadAllData() {
 
   const serverIds = new Set((catData.items || []).map((i) => i.id));
   const privateCustom = (state.userState.customPapers || []).filter((p) => !serverIds.has(p.id));
-  state.catalog = [...privateCustom, ...(catData.items || [])];
+  state.catalog = [...privateCustom, ...(catData.items || [])].map((i) => ({ ...i, classLevel: i.classLevel || '12' }));
   state.sources = catData.sources || {};
   state.lastSyncedAt = catData.lastSyncedAt;
+  state.filters.classLevel = state.userState.classLevel || localStorage.getItem('apex_class_level') || '12';
   state.filters.stream = state.userState.stream || 'all';
   populateProfileForm();
+  applyClassLevelUI();
 
   $$('#streamPills .pill').forEach((p) => p.classList.toggle('active', p.dataset.stream === state.filters.stream));
 
@@ -193,7 +196,7 @@ async function loadAllData() {
   renderTracker();
 }
 
-const DOCK_SUBJECTS = [
+const DOCK_SUBJECTS_12 = [
   { name: 'Physics', icon: '⚡' },
   { name: 'Chemistry', icon: '🧪' },
   { name: 'Mathematics', icon: '📐' },
@@ -208,14 +211,61 @@ const DOCK_SUBJECTS = [
   { name: 'Psychology', icon: '🧠' }
 ];
 
+const DOCK_SUBJECTS_10 = [
+  { name: 'Mathematics', icon: '📐' },
+  { name: 'Mathematics Standard', icon: '📐' },
+  { name: 'Mathematics Basic', icon: '🧮' },
+  { name: 'Science', icon: '🔬' },
+  { name: 'Social Science', icon: '🌍' },
+  { name: 'English', icon: '📖' },
+  { name: 'English Language & Literature', icon: '📚' },
+  { name: 'Hindi Course A', icon: '🇮🇳' },
+  { name: 'Hindi Course B', icon: '🇮🇳' },
+  { name: 'Information Technology', icon: '💻' },
+  { name: 'Artificial Intelligence', icon: '🤖' },
+  { name: 'Computer Applications', icon: '🖥' }
+];
+
+function getClassCatalog() {
+  return state.catalog.filter((i) => (i.classLevel || '12') === state.filters.classLevel);
+}
+
+function applyClassLevelUI() {
+  const cls = state.filters.classLevel;
+  $$('#classSwitcher .cls-btn').forEach((b) => b.classList.toggle('active', b.dataset.class === cls));
+  if ($('#brandClassPill')) $('#brandClassPill').textContent = `CLASS ${cls} ARENA`;
+  if ($('#heroHeadline')) $('#heroHeadline').textContent = `Master Class ${cls} Boards in One Studio.`;
+
+  const streamEl = $('#streamPills');
+  if (streamEl) {
+    if (cls === '10') {
+      streamEl.innerHTML = `
+        <button class="pill ${state.filters.stream === 'all' ? 'active' : ''}" data-stream="all">All Class 10</button>
+        <button class="pill ${state.filters.stream === 'core10' ? 'active' : ''}" data-stream="core10">Core Subjects</button>
+        <button class="pill ${state.filters.stream === 'lang10' ? 'active' : ''}" data-stream="lang10">Languages</button>
+        <button class="pill ${state.filters.stream === 'skill10' ? 'active' : ''}" data-stream="skill10">Skill (IT / AI)</button>
+      `;
+    } else {
+      streamEl.innerHTML = `
+        <button class="pill ${state.filters.stream === 'all' ? 'active' : ''}" data-stream="all">All Streams</button>
+        <button class="pill ${state.filters.stream === 'pcm' ? 'active' : ''}" data-stream="pcm">Science (PCM)</button>
+        <button class="pill ${state.filters.stream === 'pcb' ? 'active' : ''}" data-stream="pcb">Science (PCB)</button>
+        <button class="pill ${state.filters.stream === 'commerce' ? 'active' : ''}" data-stream="commerce">Commerce</button>
+        <button class="pill ${state.filters.stream === 'humanities' ? 'active' : ''}" data-stream="humanities">Humanities</button>
+      `;
+    }
+  }
+}
+
 function renderSubjectDock() {
   const dock = $('#subjectDock');
   if (!dock) return;
   const counts = new Map();
-  for (const item of state.catalog) {
+  for (const item of getClassCatalog()) {
     counts.set(item.subject, (counts.get(item.subject) || 0) + 1);
   }
-  dock.innerHTML = DOCK_SUBJECTS.map((s) => `
+  const list = state.filters.classLevel === '10' ? DOCK_SUBJECTS_10 : DOCK_SUBJECTS_12;
+  dock.innerHTML = list.map((s) => `
     <button class="dock-tile ${state.filters.subject === s.name ? 'active' : ''}" data-dock-subj="${escapeHtml(s.name)}">
       <span>${s.icon}</span>
       <span>${escapeHtml(s.name)}</span>
@@ -226,11 +276,12 @@ function renderSubjectDock() {
 
 function renderHeroWidgets() {
   const prof = state.userState.profile || {};
+  const cls = state.filters.classLevel;
   const greetEl = $('#heroGreeting');
   if (greetEl) {
     greetEl.textContent = prof.name
-      ? `WELCOME BACK, ${prof.name.toUpperCase()} • ${prof.boardYear || '2026-27'} BOARDS`
-      : `READY FOR ${prof.boardYear || '2026-27'} CBSE BOARDS`;
+      ? `WELCOME BACK, ${prof.name.toUpperCase()} • CLASS ${cls} (${prof.boardYear || '2026-27'})`
+      : `CLASS ${cls} • READY FOR ${prof.boardYear || '2026-27'} CBSE BOARDS`;
   }
 
   // Board countdown
@@ -275,14 +326,12 @@ function renderHeroWidgets() {
 }
 
 function populateFilterDropdowns() {
-  const prioritySubjects = [
-    'Physics', 'Chemistry', 'Mathematics', 'Applied Mathematics', 'Biology',
-    'English Core', 'Computer Science', 'Informatics Practices',
-    'Accountancy', 'Business Studies', 'Economics',
-    'History', 'Political Science', 'Geography', 'Psychology', 'Sociology', 'Physical Education'
-  ];
+  const prioritySubjects = state.filters.classLevel === '10'
+    ? ['Mathematics', 'Mathematics Standard', 'Mathematics Basic', 'Science', 'Social Science', 'English', 'English Language & Literature', 'Hindi Course A', 'Hindi Course B', 'Sanskrit', 'Information Technology', 'Artificial Intelligence', 'Computer Applications']
+    : ['Physics', 'Chemistry', 'Mathematics', 'Applied Mathematics', 'Biology', 'English Core', 'Computer Science', 'Informatics Practices', 'Accountancy', 'Business Studies', 'Economics', 'History', 'Political Science', 'Geography', 'Psychology', 'Sociology', 'Physical Education'];
 
-  const allSubjects = [...new Set(state.catalog.map((i) => i.subject).filter(Boolean))];
+  const classItems = getClassCatalog();
+  const allSubjects = [...new Set(classItems.map((i) => i.subject).filter(Boolean))];
   allSubjects.sort((a, b) => {
     const ia = prioritySubjects.indexOf(a);
     const ib = prioritySubjects.indexOf(b);
@@ -296,9 +345,9 @@ function populateFilterDropdowns() {
   const prevSubj = subjEl.value;
   subjEl.innerHTML = '<option value="">All Subjects</option>' +
     allSubjects.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-  subjEl.value = prevSubj;
+  subjEl.value = allSubjects.includes(prevSubj) ? prevSubj : '';
 
-  const years = [...new Set(state.catalog.map((i) => i.year).filter(Boolean))].sort((a, b) => b - a);
+  const years = [...new Set(classItems.map((i) => i.year).filter(Boolean))].sort((a, b) => b - a);
   const yearEl = $('#yearSelect');
   const prevYear = yearEl.value;
   yearEl.innerHTML = '<option value="">All Years</option>' +
@@ -307,14 +356,16 @@ function populateFilterDropdowns() {
 }
 
 function renderQuickStats() {
-  const total = state.catalog.length;
-  const sqp = state.catalog.filter((i) => i.category === 'SQP').length;
-  const pyq = state.catalog.filter((i) => i.category === 'PYQ' || i.category === 'COMPTT').length;
+  const cls = state.filters.classLevel;
+  const items = getClassCatalog();
+  const total = items.length;
+  const sqp = items.filter((i) => i.category === 'SQP').length;
+  const pyq = items.filter((i) => i.category === 'PYQ' || i.category === 'COMPTT').length;
   const solved = Object.values(state.userState.papers || {}).filter((p) => p.status === 'solved').length;
-  const cached = state.catalog.filter((i) => i.paperCached).length;
+  const cached = items.filter((i) => i.paperCached).length;
 
   $('#quickStatsStrip').innerHTML = `
-    <div class="stat-box"><div class="stat-val">${total}</div><div class="stat-lbl">Total Class XII Papers</div></div>
+    <div class="stat-box"><div class="stat-val">${total}</div><div class="stat-lbl">Class ${cls} Papers</div></div>
     <div class="stat-box"><div class="stat-val">${sqp}</div><div class="stat-lbl">Official SQPs &amp; Skill</div></div>
     <div class="stat-box"><div class="stat-val">${pyq}</div><div class="stat-lbl">Board &amp; Comptt PYQs</div></div>
     <div class="stat-box"><div class="stat-val">${cached}</div><div class="stat-lbl">Saved Offline Ready</div></div>
@@ -326,7 +377,7 @@ function getFilteredPapers() {
   const f = state.filters;
   const q = f.search.trim().toLowerCase();
 
-  return state.catalog.filter((item) => {
+  return getClassCatalog().filter((item) => {
     if (f.stream !== 'all' && !(item.streams || []).includes(f.stream)) return false;
     if (f.category !== 'ALL' && item.category !== f.category) return false;
     if (f.subject && item.subject !== f.subject) return false;
@@ -635,7 +686,7 @@ function toggleTimer() {
 /* ================= OTHER MEANS & WEB FINDER ================= */
 
 async function loadAlternativeSources(subject = '') {
-  const data = await api(`/api/sources/alternative?subject=${encodeURIComponent(subject)}`);
+  const data = await api(`/api/sources/alternative?subject=${encodeURIComponent(subject)}&classLevel=${encodeURIComponent(state.filters.classLevel)}`);
   $('#altSourcesGrid').innerHTML = (data.sources || []).map((s) => `
     <div class="alt-card">
       <div>
@@ -663,7 +714,7 @@ async function runWebSearch(e) {
   box.innerHTML = '<p class="muted">Searching educational repositories for papers...</p>';
 
   try {
-    const data = await api(`/api/search-web?subject=${encodeURIComponent(subject)}&q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}`);
+    const data = await api(`/api/search-web?subject=${encodeURIComponent(subject)}&q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}&classLevel=${encodeURIComponent(state.filters.classLevel)}`);
     if (!data.results?.length) {
       box.innerHTML = `<p class="muted">No direct web results returned (${escapeHtml(data.error || 'try broader keywords')}). You can also use the Curated Alternative Portals below!</p>`;
       return;
@@ -976,6 +1027,35 @@ function bindEvents() {
     $('#themeToggleBtn').textContent = next === 'dark' ? '☀️' : '🌙';
   };
 
+  // Class 10 / Class 12 switcher
+  if ($('#classSwitcher')) {
+    $('#classSwitcher').onclick = async (e) => {
+      const btn = e.target.closest('.cls-btn');
+      if (!btn) return;
+      const nextClass = btn.dataset.class === '10' ? '10' : '12';
+      if (state.filters.classLevel === nextClass) return;
+      state.filters.classLevel = nextClass;
+      state.filters.stream = 'all';
+      state.filters.subject = '';
+      state.pageLimit = 36;
+      state.videoFilters.subject = '';
+      localStorage.setItem('apex_class_level', nextClass);
+      state.userState.classLevel = nextClass;
+      writeLocalUserState(state.userState);
+
+      applyClassLevelUI();
+      populateFilterDropdowns();
+      renderQuickStats();
+      renderSubjectDock();
+      renderHeroWidgets();
+      renderPapers();
+      populateVideoSubjectSelect();
+      renderVideos();
+      loadAlternativeSources($('#altSubjectFilter')?.value?.trim() || '');
+      showToast(`Switched to CBSE Class ${nextClass}!`);
+    };
+  }
+
   // Hero interactive controls
   if ($('#examDatePicker')) {
     $('#examDatePicker').onchange = (e) => {
@@ -1187,7 +1267,7 @@ function bindEvents() {
     btn.disabled = true;
     btn.textContent = 'Searching...';
     try {
-      const resp = await api(`/api/videos/search?subject=${encodeURIComponent(subject)}&language=${encodeURIComponent(language)}&topic=${encodeURIComponent(topic)}&mode=${encodeURIComponent(mode)}`);
+      const resp = await api(`/api/videos/search?classLevel=${encodeURIComponent(state.filters.classLevel)}&subject=${encodeURIComponent(subject)}&language=${encodeURIComponent(language)}&topic=${encodeURIComponent(topic)}&mode=${encodeURIComponent(mode)}`);
       if (resp.items?.length) {
         const existingIds = new Set(resp.items.map((x) => x.id));
         state.videos = [...resp.items, ...state.videos.filter((v) => !existingIds.has(v.id))];
@@ -1357,6 +1437,7 @@ function bindEvents() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            classLevel: state.filters.classLevel,
             title: $('#importTitle').value,
             subject: $('#importSubject').value,
             year: $('#importYear').value,
@@ -1369,6 +1450,7 @@ function bindEvents() {
         const subj = $('#importSubject').value.trim() || 'General';
         createdItem = {
           id: `custom-${Date.now().toString(36)}`,
+          classLevel: state.filters.classLevel,
           title: $('#importTitle').value.trim(),
           subject: subj,
           streams: [],
@@ -1409,6 +1491,7 @@ function bindEvents() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            classLevel: state.filters.classLevel,
             title: $('#uploadTitle').value,
             subject: $('#uploadSubject').value,
             session: $('#uploadSession').value,
@@ -1430,6 +1513,7 @@ function bindEvents() {
         }
         createdItem = {
           id: `upload-${Date.now().toString(36)}`,
+          classLevel: state.filters.classLevel,
           title: $('#uploadTitle').value.trim(),
           subject: $('#uploadSubject').value.trim() || 'General',
           streams: [],
@@ -1458,17 +1542,25 @@ function bindEvents() {
 
 async function loadVideoCatalog() {
   const data = await api('/api/videos/catalog');
-  state.videos = data.items || [];
-  state.videoSubjects = (data.subjects || []).map((s) => s.name);
+  state.videos = (data.items || []).map((v) => ({ ...v, classLevel: v.classLevel || '12' }));
+  state.videoSubjectsByClass = data.subjectsByClass || {
+    '12': (data.subjects || []).map((s) => s),
+    '10': []
+  };
+  populateVideoSubjectSelect();
+  renderVideos();
+}
 
+function populateVideoSubjectSelect() {
+  const cls = state.filters.classLevel;
+  const list = (state.videoSubjectsByClass?.[cls] || []).map((s) => s.name);
   const sel = $('#videoSubjectSelect');
   if (sel) {
     const prev = sel.value;
     sel.innerHTML = '<option value="">All Subjects</option>' +
-      state.videoSubjects.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-    sel.value = prev;
+      list.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    sel.value = list.includes(prev) ? prev : '';
   }
-  renderVideos();
 }
 
 function getVideoTracking(id) {
@@ -1489,6 +1581,7 @@ function saveVideoPatch(videoId, patch) {
 function getFilteredVideos() {
   const vf = state.videoFilters;
   return state.videos.filter((v) => {
+    if ((v.classLevel || '12') !== state.filters.classLevel) return false;
     if (vf.language !== 'all' && v.language !== vf.language) return false;
     if (vf.subject && v.subject !== vf.subject) return false;
     const tr = getVideoTracking(v.id);

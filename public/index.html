@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APEX XII — CBSE Class 12 Board Prep Arena</title>
+  <title>APEX — CBSE Class 10 &amp; 12 Board Prep Arena</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -12,15 +12,20 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-logo" aria-hidden="true">
-        <span>A12</span>
+        <span id="brandLogoText">X·XII</span>
       </div>
       <div>
         <div class="brand-title-row">
-          <h1>APEX XII</h1>
-          <span class="brand-pill">CBSE BOARD ARENA</span>
+          <h1>APEX BOARD</h1>
+          <span class="brand-pill" id="brandClassPill">CLASS 12 ARENA</span>
         </div>
         <p class="subtitle">Official Papers • 4-Language Video Classes • Split-Screen Exam Studio</p>
       </div>
+    </div>
+
+    <div class="class-switcher" id="classSwitcher" role="group" aria-label="Select CBSE Class">
+      <button class="cls-btn active" data-class="12">Class 12</button>
+      <button class="cls-btn" data-class="10">Class 10</button>
     </div>
 
     <nav class="nav-tabs" role="tablist">
@@ -48,8 +53,8 @@
           <span class="pulse-dot"></span>
           <span id="heroGreeting">READY FOR 2026-27 BOARDS</span>
         </div>
-        <h2 class="hero-headline">Master Class 12 Boards in One Studio.</h2>
-        <p class="hero-sub">Practice 2,000+ official CBSE Sample Papers, Board PYQs &amp; Topper Scripts side-by-side with Marking Schemes, or switch to video classes in English, Hindi, Malayalam &amp; Tamil.</p>
+        <h2 class="hero-headline" id="heroHeadline">Master Class 12 Boards in One Studio.</h2>
+        <p class="hero-sub" id="heroSub">Practice 3,300+ official CBSE Sample Papers, Board PYQs &amp; Topper Scripts side-by-side with Marking Schemes, or switch to video classes in English, Hindi, Malayalam &amp; Tamil.</p>
         <div class="hero-cta-row">
           <button id="surprisePaperBtn" class="btn btn-glow">🎲 Surprise Practice Paper</button>
           <button id="jumpVideosBtn" class="btn btn-secondary">🎥 Open Video Classes</button>

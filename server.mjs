@@ -19,6 +19,7 @@ import { syncAllOfficialCBSE, normalizeSubject, subjectKey, inferStreams } from 
 import { getAlternativeMeans, searchWebPapers } from './lib/external-sources.mjs';
 import {
   CORE_VIDEO_SUBJECTS,
+  CORE_VIDEO_SUBJECTS_10,
   VIDEO_LANGUAGES,
   loadVideoCache,
   searchYouTubeClasses,
@@ -174,7 +175,8 @@ const server = http.createServer(async (req, res) => {
     // 3. Alternative means directory
     if (req.method === 'GET' && pathname === '/api/sources/alternative') {
       const subject = reqUrl.searchParams.get('subject') || '';
-      return sendJson(res, 200, { sources: getAlternativeMeans(subject) });
+      const classLevel = reqUrl.searchParams.get('classLevel') === '10' ? '10' : '12';
+      return sendJson(res, 200, { sources: getAlternativeMeans(subject, classLevel) });
     }
 
     // 4. Web PDF & Multi-Source Search ("various other means")
@@ -182,30 +184,36 @@ const server = http.createServer(async (req, res) => {
       const query = reqUrl.searchParams.get('q') || '';
       const subject = reqUrl.searchParams.get('subject') || '';
       const kind = reqUrl.searchParams.get('kind') || 'all';
-      const result = await searchWebPapers({ query, subject, kind });
+      const classLevel = reqUrl.searchParams.get('classLevel') === '10' ? '10' : '12';
+      const result = await searchWebPapers({ query, subject, kind, classLevel });
       return sendJson(res, 200, result);
     }
 
-    // 4b. YouTube Video Classes catalog (pre-seeded across English, Hindi, Malayalam, Tamil)
+    // 4b. YouTube Video Classes catalog (pre-seeded across Class 10 & 12 and 4 languages)
     if (req.method === 'GET' && pathname === '/api/videos/catalog') {
       const cache = loadVideoCache();
       return sendJson(res, 200, {
         lastSyncedAt: cache.lastSyncedAt,
         languages: VIDEO_LANGUAGES,
+        subjectsByClass: {
+          '12': CORE_VIDEO_SUBJECTS,
+          '10': CORE_VIDEO_SUBJECTS_10
+        },
         subjects: CORE_VIDEO_SUBJECTS,
         items: cache.items || []
       });
     }
 
-    // 4c. Live YouTube Video Classes search by subject, language, topic & mode
+    // 4c. Live YouTube Video Classes search by class, subject, language, topic & mode
     if (req.method === 'GET' && pathname === '/api/videos/search') {
+      const classLevel = reqUrl.searchParams.get('classLevel') === '10' ? '10' : '12';
       const subject = reqUrl.searchParams.get('subject') || '';
       const language = reqUrl.searchParams.get('language') || 'english';
       const topic = reqUrl.searchParams.get('topic') || '';
       const mode = reqUrl.searchParams.get('mode') || 'full';
-      const result = await searchYouTubeClasses({ subject, language, topic, mode, limit: 12 });
+      const result = await searchYouTubeClasses({ classLevel, subject, language, topic, mode, limit: 12 });
       if (result.ok && result.items.length && !topic && subject) {
-        upsertCachedVideos(subject, language, result.items.slice(0, 6));
+        upsertCachedVideos(classLevel, subject, language, result.items.slice(0, 6));
       }
       return sendJson(res, 200, result);
     }
@@ -402,12 +410,14 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      const classLevel = body.classLevel === '10' ? '10' : '12';
       const item = {
         id,
+        classLevel,
         title: String(body.title || `${subject} Custom Question Paper`).trim(),
         subject,
         subjectKey: subjectKey(subject),
-        streams: inferStreams(subject),
+        streams: inferStreams(subject, classLevel),
         category: 'CUSTOM',
         categoryLabel: body.sourceLabel || 'External / Imported Paper',
         session: String(body.session || new Date().getFullYear()),
@@ -457,12 +467,14 @@ const server = http.createServer(async (req, res) => {
       }
 
       const subject = normalizeSubject(body.subject || 'General');
+      const classLevel = body.classLevel === '10' ? '10' : '12';
       const item = {
         id: `upload-${crypto.randomBytes(5).toString('hex')}`,
+        classLevel,
         title: String(body.title || body.fileName.replace(/\.pdf$/i, '')).trim(),
         subject,
         subjectKey: subjectKey(subject),
-        streams: inferStreams(subject),
+        streams: inferStreams(subject, classLevel),
         category: 'CUSTOM',
         categoryLabel: 'My Uploaded Paper',
         session: String(body.session || 'Pre-Board / Local'),
