@@ -356,6 +356,13 @@ function computeUserMetrics() {
   };
 }
 
+function getStreakDisplayName() {
+  const profName = (state.userState.profile?.name || '').trim();
+  if (profName) return profName;
+  const cid = getOrCreateClientId();
+  return `Contender #${cid.slice(-4).toUpperCase()}`;
+}
+
 function recordStudyActivity(autoPublish = true) {
   const today = getLocalDateStr();
   const days = new Set(state.userState.streak?.activeDays || []);
@@ -366,26 +373,27 @@ function recordStudyActivity(autoPublish = true) {
   renderHeroWidgets();
   if (changed) renderMyStreakSection();
 
-  if (autoPublish && localStorage.getItem('apex_streak_joined') === '1' && state.userState.profile?.name) {
+  if (autoPublish) {
     syncMyStreakToBoard(true).catch(() => {});
   }
 }
 
 async function syncMyStreakToBoard(silent = false) {
-  const name = ($('#sbNameInput')?.value || state.userState.profile?.name || '').trim();
+  const inputName = ($('#sbNameInput')?.value || '').trim();
   const school = ($('#sbSchoolInput')?.value || state.userState.profile?.school || '').trim();
-  if (!name) {
-    if (!silent) showToast('Enter your Display Name first!');
+  if (!silent && !inputName) {
+    showToast('Enter your Display Name first!');
     return;
   }
 
-  // Keep profile name/school in sync
-  state.userState.profile = { ...(state.userState.profile || {}), name, school };
-  writeLocalUserState(state.userState);
-  populateProfileForm();
+  if (!silent && inputName) {
+    state.userState.profile = { ...(state.userState.profile || {}), name: inputName, school };
+    writeLocalUserState(state.userState);
+    populateProfileForm();
+    recordStudyActivity(false);
+  }
 
-  // Ensure today counts when joining/posting streak
-  recordStudyActivity(false);
+  const displayName = inputName || getStreakDisplayName();
   const m = computeUserMetrics();
 
   const resp = await api('/api/streak-board/sync', {
@@ -393,7 +401,7 @@ async function syncMyStreakToBoard(silent = false) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       clientId: getOrCreateClientId(),
-      name,
+      name: displayName,
       school,
       classLevel: state.filters.classLevel,
       currentStreak: m.currentStreak,
@@ -406,10 +414,9 @@ async function syncMyStreakToBoard(silent = false) {
     })
   });
 
-  localStorage.setItem('apex_streak_joined', '1');
   if (!silent) {
-    if ($('#sbJoinNotice')) $('#sbJoinNotice').textContent = 'Live on Streak Board ✓';
-    showToast(`🔥 Posted ${m.currentStreak}-day streak to the Streak Board!`);
+    if ($('#sbJoinNotice')) $('#sbJoinNotice').textContent = 'Updated on Streak Board ✓';
+    showToast(`🔥 Updated ${displayName} (${m.currentStreak}d streak) on the Streak Board!`);
     await loadStreakBoard();
   } else if (resp.entries) {
     state.streakEntries = resp.entries;
@@ -1110,7 +1117,10 @@ function renderTracker() {
 function bindEvents() {
   // Top nav tabs
   $$('.nav-tab').forEach((btn) => {
-    btn.onclick = () => switchTab(btn.dataset.tab);
+    btn.onclick = () => {
+      switchTab(btn.dataset.tab);
+      if (btn.dataset.tab === 'streak') loadStreakBoard().catch(() => {});
+    };
   });
 
   if ($('#profileQuickBtn')) {
@@ -1138,6 +1148,9 @@ function bindEvents() {
     }
     populateProfileForm();
     $('#profSavedStatus').textContent = 'Saved ✓';
+    if ($('#sbNameInput')) $('#sbNameInput').value = profile.name;
+    if ($('#sbSchoolInput')) $('#sbSchoolInput').value = profile.school;
+    syncMyStreakToBoard(true).catch(() => {});
     showToast('Your student profile & info have been saved!');
   };
 
@@ -1935,5 +1948,6 @@ window.openWorkspace = openWorkspace;
   bindEvents();
   updateTimerDisplay();
   await Promise.all([loadAllData(), loadAlternativeSources(), loadVideoCatalog()]);
+  await syncMyStreakToBoard(true).catch(() => {});
   loadStreakBoard().catch(() => {});
 })();

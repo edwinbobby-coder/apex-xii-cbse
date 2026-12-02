@@ -408,20 +408,18 @@ const server = http.createServer(async (req, res) => {
       });
       return sendJson(res, 200, {
         totalContenders: all.length,
-        entries: filtered.slice(0, 100)
+        entries: filtered
       });
     }
 
     if (req.method === 'POST' && pathname === '/api/streak-board/sync') {
       const body = await readJsonBody(req);
       const clientId = String(body.clientId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
-      const name = String(body.name || '').trim().slice(0, 40);
       if (clientId.length < 6) {
         return sendJson(res, 400, { error: 'Invalid clientId' });
       }
-      if (!name) {
-        return sendJson(res, 400, { error: 'Please enter your display name to join the Streak Board.' });
-      }
+      const rawName = String(body.name || '').trim().slice(0, 40);
+      const name = rawName || `Contender #${clientId.slice(-4).toUpperCase()}`;
 
       const clampInt = (val, max) => Math.max(0, Math.min(max, Math.floor(Number(val) || 0)));
       const currentStreak = clampInt(body.currentStreak, 1000);
@@ -441,7 +439,7 @@ const server = http.createServer(async (req, res) => {
         rankTitle: String(body.rankTitle || 'ROOKIE').trim().slice(0, 24)
       });
 
-      return sendJson(res, 200, { ok: true, entries: entries.slice(0, 100) });
+      return sendJson(res, 200, { ok: true, entries });
     }
 
     // 9. Import custom paper by URL (from web search, Telegram, Drive, etc.)
