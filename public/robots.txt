@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://apex-xii-cbse-arena.onrender.com/sitemap.xml
