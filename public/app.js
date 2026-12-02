@@ -239,8 +239,8 @@ function getClassCatalog() {
 function applyClassLevelUI() {
   const cls = state.filters.classLevel;
   $$('#classSwitcher .cls-btn').forEach((b) => b.classList.toggle('active', b.dataset.class === cls));
-  if ($('#brandClassPill')) $('#brandClassPill').textContent = `CLASS ${cls} ARENA`;
-  if ($('#heroHeadline')) $('#heroHeadline').textContent = `Master Class ${cls} Boards in One Studio.`;
+  if ($('#brandClassLabel')) $('#brandClassLabel').textContent = `CBSE Class ${cls} • Papers, KVS & Video Classes`;
+  if ($('#heroHeadline')) $('#heroHeadline').textContent = `Class ${cls} Study Studio`;
 
   const streamEl = $('#streamPills');
   if (streamEl) {
@@ -551,10 +551,10 @@ function renderHeroWidgets() {
     : 100;
 
   if ($('#rankTitle')) $('#rankTitle').textContent = tier.name;
-  if ($('#xpValue')) $('#xpValue').textContent = `${xp} XP`;
+  if ($('#xpValue')) $('#xpValue').textContent = `${xp} XP (${tier.name})`;
   if ($('#xpBarFill')) $('#xpBarFill').style.width = `${pct}%`;
   if ($('#nextRankText')) $('#nextRankText').textContent = tier.name === 'ALL-INDIA TOPPER' ? '🏆 Peak Rank Unlocked!' : `Next: ${tier.nextName} (${tier.next} XP)`;
-  if ($('#streakText')) $('#streakText').textContent = `🔥 ${currentStreak}d Streak • ${solvedCount} Solved • ${watchedCount} Classes`;
+  if ($('#streakText')) $('#streakText').textContent = `🔥 ${currentStreak}d Streak • ${solvedCount} Solved`;
 }
 
 function populateFilterDropdowns() {
@@ -588,6 +588,8 @@ function populateFilterDropdowns() {
 }
 
 function renderQuickStats() {
+  const strip = $('#quickStatsStrip');
+  if (!strip) return;
   const cls = state.filters.classLevel;
   const items = getClassCatalog();
   const total = items.length;
@@ -596,7 +598,7 @@ function renderQuickStats() {
   const kvs = items.filter((i) => i.category === 'KVS').length;
   const solved = Object.values(state.userState.papers || {}).filter((p) => p.status === 'solved').length;
 
-  $('#quickStatsStrip').innerHTML = `
+  strip.innerHTML = `
     <div class="stat-box"><div class="stat-val">${total}</div><div class="stat-lbl">Class ${cls} Papers</div></div>
     <div class="stat-box"><div class="stat-val">${sqp}</div><div class="stat-lbl">Official SQPs &amp; Skill</div></div>
     <div class="stat-box"><div class="stat-val">${pyq}</div><div class="stat-lbl">Board &amp; Comptt PYQs</div></div>
@@ -657,9 +659,8 @@ function renderPapers() {
         <div>
           <div class="card-top">
             <div class="card-badges">
-              <span class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)}</span>
-              ${item.paperCached ? '<span class="badge badge-offline">Offline Ready</span>' : ''}
-              ${item.fileType === 'zip' ? '<span class="mini-tag">ZIP Sets</span>' : ''}
+              <span class="badge ${badgeClass(item.category)}">${escapeHtml(item.categoryLabel || item.category)}</span>
+              ${item.paperCached ? '<span class="badge badge-offline">Offline</span>' : ''}
             </div>
             <button class="star-btn ${tr.bookmarked ? 'active' : ''}" data-action="bookmark" title="Bookmark paper">
               ${tr.bookmarked ? '★' : '☆'}
@@ -669,24 +670,16 @@ function renderPapers() {
           <div class="paper-meta" style="margin-top:6px;">
             <span>📘 ${escapeHtml(item.subject)}</span>
             <span>📅 ${escapeHtml(item.session || item.year)}</span>
-            ${item.medium && item.medium !== 'English' ? `<span>🌐 ${escapeHtml(item.medium)}</span>` : ''}
-          </div>
-          <div class="card-tags" style="margin-top:8px;">
-            <span class="mini-tag">${escapeHtml(item.source)}</span>
-            ${item.markingSchemeUrl ? '<span class="mini-tag">+ Marking Scheme</span>' : ''}
-            ${item.modelAnswerUrl && item.category !== 'TOPPER' ? '<span class="mini-tag">+ Topper Script</span>' : ''}
-            ${statusLabel ? `<span class="mini-tag">${statusLabel}</span>` : ''}
-            ${tr.score ? `<span class="mini-tag">Score: ${escapeHtml(tr.score)}/${escapeHtml(tr.maxMarks || '?')}</span>` : ''}
+            ${item.markingSchemeUrl ? '<span>✓ Answer Key</span>' : ''}
+            ${statusLabel ? `<span>${statusLabel}</span>` : ''}
+            ${tr.score ? `<span>Score: ${escapeHtml(tr.score)}/${escapeHtml(tr.maxMarks || '?')}</span>` : ''}
           </div>
         </div>
         <div class="card-actions">
-          <button class="btn btn-primary btn-sm" data-action="study">Open Study Workspace</button>
-          <a class="btn btn-secondary btn-sm" href="${escapeHtml(buildDownloadHref(item.paperUrl, item.title))}" download title="Download PDF/ZIP to your device">⬇ Download</a>
-          ${!item.paperCached && item.paperUrl?.startsWith('http')
-            ? '<button class="btn btn-ghost btn-sm" data-action="cache" title="Cache inside app for offline study">💾</button>'
-            : ''}
+          <button class="btn btn-primary btn-sm" data-action="study">📖 Open &amp; Solve</button>
+          <a class="btn btn-secondary btn-sm" href="${escapeHtml(buildDownloadHref(item.paperUrl, item.title))}" download title="Download PDF/ZIP">⬇ Download</a>
           ${item.category === 'CUSTOM'
-            ? '<button class="btn btn-ghost btn-sm" data-action="delete" title="Remove custom paper">🗑</button>'
+            ? '<button class="btn btn-ghost btn-sm" data-action="delete" title="Remove">🗑</button>'
             : ''}
         </div>
       </article>
@@ -1317,8 +1310,14 @@ function bindEvents() {
   if ($('#jumpVideosBtn')) $('#jumpVideosBtn').onclick = () => switchTab('videos');
   if ($('#jumpUploadBtn')) {
     $('#jumpUploadBtn').onclick = () => {
-      switchTab('other-means');
+      switchTab('progress');
       setTimeout(() => $('#uploadTitle')?.focus(), 100);
+    };
+  }
+  if ($('#toggleMoreFiltersBtn') && $('#advancedFiltersBox')) {
+    $('#toggleMoreFiltersBtn').onclick = () => {
+      const hidden = $('#advancedFiltersBox').classList.toggle('hidden');
+      $('#toggleMoreFiltersBtn').textContent = hidden ? '⚙ More Filters' : '⚙ Hide Filters';
     };
   }
   if ($('#subjectDock')) {

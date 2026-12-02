@@ -3,107 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APEX — CBSE Class 10 &amp; 12 Board Prep Arena</title>
+  <title>APEX BOARD — CBSE Class 10 &amp; 12 Study App</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
 
+  <!-- SLIM TOP NAVIGATION -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo" aria-hidden="true">
-        <span id="brandLogoText">X·XII</span>
-      </div>
+      <div class="brand-logo" aria-hidden="true">AX</div>
       <div>
-        <div class="brand-title-row">
-          <h1>APEX BOARD</h1>
-          <span class="brand-pill" id="brandClassPill">CLASS 12 ARENA</span>
-        </div>
-        <p class="subtitle">Official Papers • 4-Language Video Classes • Split-Screen Exam Studio</p>
+        <h1>APEX BOARD</h1>
+        <p class="subtitle" id="brandClassLabel">CBSE Class 12 • Papers, KVS &amp; Video Classes</p>
       </div>
-    </div>
-
-    <div class="class-switcher" id="classSwitcher" role="group" aria-label="Select CBSE Class">
-      <button class="cls-btn active" data-class="12">Class 12</button>
-      <button class="cls-btn" data-class="10">Class 10</button>
     </div>
 
     <nav class="nav-tabs" role="tablist">
-      <button class="nav-tab active" data-tab="library">⚡ Papers Arena</button>
+      <button class="nav-tab active" data-tab="library">📄 Question Papers</button>
       <button class="nav-tab" data-tab="videos">🎥 Video Classes</button>
-      <button class="nav-tab" data-tab="other-means">🌐 Other Means &amp; Web</button>
       <button class="nav-tab" data-tab="streak">🔥 Streak Board</button>
-      <button class="nav-tab" data-tab="progress">🏆 My Info &amp; Rank</button>
+      <button class="nav-tab" data-tab="progress">👤 My Profile &amp; Tools</button>
     </nav>
 
     <div class="topbar-actions">
-      <button id="profileQuickBtn" class="btn btn-secondary btn-sm" title="View or save your student profile &amp; rank">👤 My Info</button>
-      <span id="syncStatusText" class="sync-meta">Loading...</span>
-      <button id="syncBtn" class="btn btn-primary btn-sm" title="Fetch latest papers live from cbseacademic.nic.in and cbse.gov.in">
-        ↻ Sync CBSE
-      </button>
-      <button id="themeToggleBtn" class="btn btn-ghost btn-sm" title="Toggle Dark/Light Theme">☀️</button>
+      <div class="class-switcher" id="classSwitcher" role="group" aria-label="Select CBSE Class">
+        <button class="cls-btn active" data-class="12">Class 12</button>
+        <button class="cls-btn" data-class="10">Class 10</button>
+      </div>
+      <button id="themeToggleBtn" class="btn btn-ghost btn-sm" title="Switch Light/Dark Theme">☀️</button>
     </div>
   </header>
 
   <main class="container">
-    <!-- INTERACTIVE COMMAND HERO -->
-    <section class="hero-arena" id="heroArena">
-      <div class="hero-left">
-        <div class="hero-eyebrow">
-          <span class="pulse-dot"></span>
-          <span id="heroGreeting">READY FOR 2026-27 BOARDS</span>
-        </div>
-        <h2 class="hero-headline" id="heroHeadline">Master Class 12 Boards in One Studio.</h2>
-        <p class="hero-sub" id="heroSub">Practice 3,300+ official CBSE Sample Papers, Board PYQs &amp; Topper Scripts side-by-side with Marking Schemes, or switch to video classes in English, Hindi, Malayalam &amp; Tamil.</p>
-        <div class="hero-cta-row">
-          <button id="surprisePaperBtn" class="btn btn-glow">🎲 Surprise Practice Paper</button>
-          <button id="jumpVideosBtn" class="btn btn-secondary">🎥 Open Video Classes</button>
-          <button id="jumpUploadBtn" class="btn btn-ghost">📄 Upload Pre-Board PDF</button>
+    <!-- COMPACT STUDENT STATUS BAR -->
+    <section class="welcome-strip" id="heroArena">
+      <div class="welcome-left">
+        <span class="pulse-dot"></span>
+        <div>
+          <div class="welcome-title" id="heroHeadline">Class 12 Study Studio</div>
+          <div class="muted" id="heroGreeting">READY FOR 2026-27 CBSE BOARDS • <span id="countdownDays">-- Days</span> left • <span id="streakText">🔥 0d Streak</span> • <span id="xpValue">0 XP</span></div>
         </div>
       </div>
-
-      <div class="hero-widgets">
-        <div class="widget-card countdown-card">
-          <div class="widget-head">
-            <span>⏳ BOARD COUNTDOWN</span>
-            <input type="date" id="examDatePicker" class="date-mini" title="Customize your target exam date" />
-          </div>
-          <div class="countdown-val" id="countdownDays">-- Days</div>
-          <div class="muted" id="countdownLabel">Until CBSE Class 12 Boards</div>
-        </div>
-
-        <div class="widget-card xp-card">
-          <div class="widget-head">
-            <span>🏆 <span id="rankTitle">CONTENDER</span></span>
-            <span class="xp-badge" id="xpValue">0 XP</span>
-          </div>
-          <div class="xp-bar-track">
-            <div class="xp-bar-fill" id="xpBarFill" style="width: 8%;"></div>
-          </div>
-          <div class="xp-footer">
-            <span id="streakText">🔥 Active Study Mode</span>
-            <span id="nextRankText">Next: Scholar (150 XP)</span>
-          </div>
-        </div>
+      <div class="welcome-actions">
+        <button id="surprisePaperBtn" class="btn btn-glow btn-sm">🎲 Practice Random Paper</button>
+        <button id="jumpUploadBtn" class="btn btn-secondary btn-sm">+ Upload / Find Paper</button>
+        <button id="profileQuickBtn" class="btn btn-ghost btn-sm">👤 My Info</button>
       </div>
     </section>
 
-    <!-- TAB 1: PAPERS ARENA -->
+    <!-- TAB 1: QUESTION PAPERS (SIMPLE 2-STEP FLOW) -->
     <section id="tab-library" class="tab-panel active">
-      <div class="stats-strip" id="quickStatsStrip"></div>
-
-      <!-- Interactive Subject Spotlight Dock -->
-      <div class="subject-dock-wrap">
-        <div class="dock-header">
-          <span class="dock-title">🎯 Quick Subject Launchpad</span>
-          <button id="clearFiltersBtn" class="btn btn-xs btn-ghost">↺ Reset Filters</button>
+      <!-- Step 1: Subject Launchpad -->
+      <div class="simple-panel">
+        <div class="step-head">
+          <span class="step-label">1. Choose Subject</span>
+          <button id="clearFiltersBtn" class="btn btn-xs btn-ghost">↺ Show All</button>
         </div>
         <div id="subjectDock" class="subject-dock"></div>
       </div>
 
-      <div class="filters-card">
-        <div class="filter-row">
+      <!-- Step 2: Type & Search -->
+      <div class="simple-panel">
+        <div class="step-head">
+          <span class="step-label">2. Pick Paper Type or Search</span>
+          <button id="toggleMoreFiltersBtn" class="btn btn-xs btn-secondary">⚙ More Filters</button>
+        </div>
+
+        <div class="pill-group" id="categoryPills">
+          <button class="pill active" data-cat="ALL">All Papers</button>
+          <button class="pill" data-cat="SQP">Sample Papers</button>
+          <button class="pill" data-cat="PYQ">Board PYQs</button>
+          <button class="pill" data-cat="KVS">🏫 KVS Papers</button>
+          <button class="pill" data-cat="TOPPER">Topper Answers</button>
+          <button class="pill" data-cat="APQ">Practice Sets</button>
+          <button class="pill" data-cat="QB">Question Banks</button>
+          <button class="pill" data-cat="CUSTOM">My Uploads</button>
+        </div>
+
+        <div class="simple-search-row">
+          <input type="search" id="searchInput" class="input" placeholder="Search by subject, year, or KVS Pre-Board (e.g. Physics 2026)..." />
+          <select id="subjectSelect" class="select">
+            <option value="">All Subjects</option>
+          </select>
+          <select id="yearSelect" class="select">
+            <option value="">All Years</option>
+          </select>
+        </div>
+
+        <!-- Collapsible Advanced Filters (hidden by default for simplicity) -->
+        <div id="advancedFiltersBox" class="advanced-filters hidden">
           <div class="pill-group" id="streamPills">
             <button class="pill active" data-stream="all">All Streams</button>
             <button class="pill" data-stream="pcm">Science (PCM)</button>
@@ -111,185 +100,85 @@
             <button class="pill" data-stream="commerce">Commerce</button>
             <button class="pill" data-stream="humanities">Humanities</button>
           </div>
-          <div class="quick-toggles">
+          <div class="advanced-row">
+            <select id="statusSelect" class="select" style="max-width:190px;">
+              <option value="">Any Study Status</option>
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="solved">Solved</option>
+              <option value="revision">Needs Revision</option>
+            </select>
             <label class="toggle-chip"><input type="checkbox" id="onlyBookmarked" /> ★ Bookmarked</label>
             <label class="toggle-chip"><input type="checkbox" id="onlyCached" /> 💾 Offline Ready</label>
-            <label class="toggle-chip"><input type="checkbox" id="onlyWithMs" /> ✓ Has Marking Scheme</label>
+            <label class="toggle-chip"><input type="checkbox" id="onlyWithMs" /> ✓ Has Answer Key</label>
+            <button id="syncBtn" class="btn btn-secondary btn-sm">↻ Check Latest CBSE Papers</button>
           </div>
-        </div>
-
-        <div class="filter-row">
-          <div class="pill-group" id="categoryPills">
-            <button class="pill active" data-cat="ALL">All Types</button>
-            <button class="pill" data-cat="SQP">Sample Papers (SQP)</button>
-            <button class="pill" data-cat="PYQ">Board PYQs</button>
-            <button class="pill" data-cat="KVS">🏫 KVS Papers</button>
-            <button class="pill" data-cat="APQ">Additional Practice</button>
-            <button class="pill" data-cat="QB">Question Banks</button>
-            <button class="pill" data-cat="TOPPER">Topper Scripts</button>
-            <button class="pill" data-cat="COMPTT">Compartment</button>
-            <button class="pill" data-cat="CUSTOM">My Imports/Uploads</button>
-          </div>
-        </div>
-
-        <div class="filter-controls">
-          <input type="search" id="searchInput" class="input search-input" placeholder="Search by subject, year, topper script, or keyword (e.g. Physics 2026)..." />
-          <select id="subjectSelect" class="select">
-            <option value="">All Subjects</option>
-          </select>
-          <select id="yearSelect" class="select">
-            <option value="">All Years</option>
-          </select>
-          <select id="statusSelect" class="select">
-            <option value="">Any Status</option>
-            <option value="todo">To Do</option>
-            <option value="in_progress">In Progress</option>
-            <option value="solved">Solved</option>
-            <option value="revision">Needs Revision</option>
-          </select>
         </div>
       </div>
 
       <div class="results-bar">
-        <span id="resultsCount">Showing 0 papers</span>
-        <div id="paginationInfo" class="pagination-controls"></div>
+        <span id="resultsCount">Loading papers...</span>
+        <span id="syncStatusText" class="muted"></span>
       </div>
 
       <div id="papersGrid" class="papers-grid"></div>
 
       <div class="load-more-wrap">
-        <button id="loadMoreBtn" class="btn btn-secondary hidden">Load More Papers</button>
+        <button id="loadMoreBtn" class="btn btn-secondary hidden">Show More Papers</button>
       </div>
     </section>
 
-    <!-- TAB 1B: YOUTUBE VIDEO CLASSES (ENGLISH, HINDI, MALAYALAM, TAMIL) -->
+    <!-- TAB 2: YOUTUBE VIDEO CLASSES -->
     <section id="tab-videos" class="tab-panel">
-      <div class="filters-card">
-        <div class="filter-row">
-          <div class="pill-group" id="videoLangPills">
-            <button class="pill active" data-lang="all">All Languages</button>
-            <button class="pill" data-lang="english">English</button>
-            <button class="pill" data-lang="hindi">Hindi (हिन्दी)</button>
-            <button class="pill" data-lang="malayalam">Malayalam (മലയാളം)</button>
-            <button class="pill" data-lang="tamil">Tamil (தமிழ்)</button>
-          </div>
+      <div class="simple-panel">
+        <div class="step-head">
+          <span class="step-label">1. Choose Language &amp; Subject</span>
           <div class="quick-toggles">
-            <label class="toggle-chip"><input type="checkbox" id="onlySavedVideos" /> ★ Saved Classes</label>
+            <label class="toggle-chip"><input type="checkbox" id="onlySavedVideos" /> ★ Saved</label>
             <label class="toggle-chip"><input type="checkbox" id="onlyWatchedVideos" /> ✓ Watched</label>
           </div>
+        </div>
+
+        <div class="pill-group" id="videoLangPills" style="margin-bottom:10px;">
+          <button class="pill active" data-lang="all">All Languages</button>
+          <button class="pill" data-lang="english">English</button>
+          <button class="pill" data-lang="hindi">Hindi (हिन्दी)</button>
+          <button class="pill" data-lang="malayalam">Malayalam (മലയാളം)</button>
+          <button class="pill" data-lang="tamil">Tamil (தமிழ்)</button>
         </div>
 
         <form id="videoSearchForm" class="video-filter-controls">
           <select id="videoSubjectSelect" class="select">
             <option value="">All Subjects</option>
           </select>
-          <input type="text" id="videoTopicInput" class="input" placeholder="Optional chapter/topic (e.g. Electrostatics, Integrals, Partnership)..." />
+          <input type="text" id="videoTopicInput" class="input" placeholder="Search chapter/topic on YouTube (e.g. Optics, Integrals)..." />
           <select id="videoModeSelect" class="select">
             <option value="oneshot">One-Shot / Revision</option>
             <option value="full">Full Chapter Lecture</option>
             <option value="pyq">PYQ Discussion</option>
             <option value="ncert">NCERT Solutions</option>
           </select>
-          <button type="submit" id="videoSearchBtn" class="btn btn-primary">🔍 Find on YouTube</button>
+          <button type="submit" id="videoSearchBtn" class="btn btn-primary">🔍 Search YouTube</button>
         </form>
       </div>
 
       <div class="results-bar">
         <span id="videoResultsCount">Loading video classes...</span>
-        <input type="search" id="videoLocalFilter" class="input input-sm" placeholder="Filter videos by chapter or channel..." />
+        <input type="search" id="videoLocalFilter" class="input input-sm" placeholder="Filter shown videos..." />
       </div>
 
       <div id="videosGrid" class="videos-grid"></div>
       <div class="load-more-wrap">
-        <button id="loadMoreVideosBtn" class="btn btn-secondary hidden">Load More Video Classes</button>
+        <button id="loadMoreVideosBtn" class="btn btn-secondary hidden">Show More Videos</button>
       </div>
     </section>
 
-    <!-- TAB 2: OTHER MEANS & WEB FINDER -->
-    <section id="tab-other-means" class="tab-panel">
-      <div class="other-means-grid">
-        <div class="panel-card span-2">
-          <div class="panel-header">
-            <div>
-              <h2>🌐 Multi-Source Web &amp; PDF Finder</h2>
-              <p class="muted">Find chapter-wise PYQs, KVS/NVS pre-boards, and practice PDFs across educational portals beyond CBSE official sites.</p>
-            </div>
-          </div>
-          <form id="webSearchForm" class="web-search-form">
-            <input type="text" id="webSubjectInput" class="input" placeholder="Subject (e.g. Physics, Accountancy, Maths)" />
-            <input type="text" id="webQueryInput" class="input" placeholder="Topic / keywords (e.g. Electrostatics chapterwise PYQ, KVS preboard 2026)" />
-            <select id="webKindSelect" class="select">
-              <option value="pdf">Direct PDFs (filetype:pdf)</option>
-              <option value="chapterwise">Chapter-wise PYQs</option>
-              <option value="preboard">Pre-Board Papers</option>
-              <option value="all">All Web Resources</option>
-            </select>
-            <button type="submit" class="btn btn-primary">Search Web</button>
-          </form>
-          <div id="webSearchResults" class="web-results">
-            <p class="muted">Enter a subject or topic above to search educational repositories for downloadable papers.</p>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <h2>🔗 Import Paper from Any URL</h2>
-          <p class="muted">Paste any public PDF or ZIP link (from coaching portals, school links, or search results) to save &amp; study it inside the workspace.</p>
-          <form id="importUrlForm" class="stack-form">
-            <input type="text" id="importTitle" class="input" placeholder="Paper Title (e.g. KVS Delhi Pre-Board Physics 2026)" required />
-            <div class="two-col">
-              <input type="text" id="importSubject" class="input" placeholder="Subject (e.g. Physics)" required />
-              <input type="text" id="importYear" class="input" placeholder="Year (e.g. 2026)" value="2026" />
-            </div>
-            <input type="url" id="importPaperUrl" class="input" placeholder="https://.../question-paper.pdf" required />
-            <input type="url" id="importMsUrl" class="input" placeholder="Optional Marking Scheme / Solution PDF URL" />
-            <button type="submit" class="btn btn-primary">Download &amp; Add to Library</button>
-          </form>
-        </div>
-
-        <div class="panel-card">
-          <h2>📄 Upload Local Pre-Board / Coaching PDF</h2>
-          <p class="muted">Add PDFs stored on your computer so you can solve them with the 3-hour exam timer, notes, and split-screen answer key.</p>
-          <form id="uploadForm" class="stack-form">
-            <input type="text" id="uploadTitle" class="input" placeholder="Title (e.g. Allen Full Syllabus Test 1)" required />
-            <div class="two-col">
-              <input type="text" id="uploadSubject" class="input" placeholder="Subject (e.g. Chemistry)" required />
-              <input type="text" id="uploadSession" class="input" placeholder="Label (e.g. Pre-Board)" value="Pre-Board" />
-            </div>
-            <label class="file-label">
-              <span>Question Paper PDF (required)</span>
-              <input type="file" id="uploadPdfFile" accept="application/pdf,.pdf" required />
-            </label>
-            <label class="file-label">
-              <span>Answer Key / Solutions PDF (optional)</span>
-              <input type="file" id="uploadMsFile" accept="application/pdf,.pdf" />
-            </label>
-            <button type="submit" class="btn btn-primary">Upload to My Library</button>
-          </form>
-        </div>
-
-        <div class="panel-card span-2">
-          <div class="panel-header">
-            <div>
-              <h2>📚 Curated Alternative Means &amp; Govt Portals</h2>
-              <p class="muted">Direct shortcuts to NCERT Exemplar, DIKSHA, e-Pathshala, SelfStudys, LearnCBSE, myCBSEguide, and KVS Pre-Boards.</p>
-            </div>
-            <input type="text" id="altSubjectFilter" class="input input-sm" placeholder="Filter links by subject..." />
-          </div>
-          <div id="altSourcesGrid" class="alt-sources-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2B: STREAK BOARD -->
+    <!-- TAB 3: STREAK BOARD -->
     <section id="tab-streak" class="tab-panel">
       <div class="other-means-grid">
         <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h2>🔥 My Study Streak</h2>
-              <p class="muted">Every day you practice a paper, run the exam timer, or watch a video class extends your streak.</p>
-            </div>
-          </div>
+          <h2>🔥 My Study Streak</h2>
+          <p class="muted">Opens a paper, solves questions, or watches a video class to keep your daily streak alive.</p>
           <div class="streak-kpis" id="myStreakKpis"></div>
           <div style="margin-top:14px;">
             <div class="muted" style="font-weight:700; margin-bottom:8px;">Last 30 Days Activity</div>
@@ -299,7 +188,7 @@
 
         <div class="panel-card">
           <h2>🚀 My Leaderboard Name</h2>
-          <p class="muted">Every active APEX user appears on the Streak Board automatically. Set your name and school here so classmates recognize you!</p>
+          <p class="muted">Set your name and school so classmates can see you on the live Streak Board.</p>
           <form id="streakJoinForm" class="stack-form">
             <div class="two-col">
               <input type="text" id="sbNameInput" class="input" placeholder="Your Display Name (e.g. Aarav S.)" required />
@@ -315,7 +204,7 @@
         <div class="panel-card span-2">
           <div class="panel-header">
             <div>
-              <h2>🏆 APEX Users Streak Leaderboard</h2>
+              <h2>🏆 Live Student Streak Board</h2>
               <p class="muted" id="sbContenderCount">Loading leaderboard...</p>
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -327,30 +216,34 @@
               <button id="sbRefreshBtn" class="btn btn-secondary btn-sm">↻ Refresh</button>
             </div>
           </div>
-
           <div id="streakPodium" class="streak-podium"></div>
           <div id="streakList" class="streak-list"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: MY INFO & STUDY TRACKER -->
+    <!-- TAB 4: MY PROFILE, UPLOAD & EXTRA SOURCES -->
     <section id="tab-progress" class="tab-panel">
       <div class="tracker-summary" id="trackerSummary"></div>
+
       <div class="other-means-grid">
+        <!-- Student Profile -->
         <div class="panel-card">
-          <h2>👤 My Student Profile</h2>
-          <p class="muted">Save your details, target board percentage, and subjects. Stored privately in your browser and synced when you export or use a Sync Key.</p>
+          <h2>👤 My Student Info</h2>
+          <p class="muted">Saved automatically in your browser. Use Backup or Sync Key to transfer across devices.</p>
           <form id="profileForm" class="stack-form">
             <div class="two-col">
-              <input type="text" id="profName" class="input" placeholder="Your Full Name (e.g. Aarav Sharma)" />
+              <input type="text" id="profName" class="input" placeholder="Your Full Name" />
               <input type="text" id="profSchool" class="input" placeholder="School Name (optional)" />
             </div>
             <div class="two-col">
-              <input type="text" id="profBoardYear" class="input" placeholder="Board Exam Year (e.g. 2026-27)" value="2026-27" />
-              <input type="text" id="profTarget" class="input" placeholder="Target % / Score (e.g. 95%+)" />
+              <input type="text" id="profBoardYear" class="input" placeholder="Exam Year (e.g. 2026-27)" value="2026-27" />
+              <input type="text" id="profTarget" class="input" placeholder="Target % (e.g. 95%+)" />
             </div>
-            <input type="text" id="profSubjects" class="input" placeholder="My Subjects (e.g. Physics, Chemistry, Maths, English, CS)" />
+            <div class="two-col">
+              <input type="text" id="profSubjects" class="input" placeholder="My Subjects" />
+              <input type="date" id="examDatePicker" class="input" title="Your Target Board Exam Date" />
+            </div>
             <div style="display:flex; gap:8px; align-items:center;">
               <button type="submit" class="btn btn-primary">💾 Save My Info</button>
               <span id="profSavedStatus" class="muted"></span>
@@ -358,9 +251,10 @@
           </form>
         </div>
 
+        <!-- Backup & Sync Key -->
         <div class="panel-card">
-          <h2>☁️ Backup &amp; Cross-Device Sync</h2>
-          <p class="muted">Download a backup file of all your notes, bookmarks, scores &amp; profile, or save to a private Sync Key to resume on another device.</p>
+          <h2>☁️ Save / Transfer My Info</h2>
+          <p class="muted">Export your study notes, scores &amp; profile as a file, or sync across devices with a private key.</p>
           <div class="stack-form">
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" id="exportInfoBtn" class="btn btn-secondary">⬇ Export Backup (.json)</button>
@@ -370,29 +264,98 @@
               </label>
             </div>
             <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px;">
-              <label class="muted" style="display:block; margin-bottom:6px; font-weight:600;">Private Sync Key (min 6 chars — keeps your info separate from other users):</label>
+              <label class="muted" style="display:block; margin-bottom:6px; font-weight:600;">Private Sync Key (min 6 chars):</label>
               <div style="display:flex; gap:8px; margin-bottom:8px;">
                 <input type="text" id="syncKeyInput" class="input" placeholder="e.g. XII-9F2A-7B1C" />
-                <button type="button" id="genSyncKeyBtn" class="btn btn-ghost btn-sm" title="Generate random private key">🎲 Generate</button>
+                <button type="button" id="genSyncKeyBtn" class="btn btn-ghost btn-sm">🎲 Generate</button>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                <button type="button" id="cloudSaveBtn" class="btn btn-primary btn-sm">☁ Save to Sync Key</button>
-                <button type="button" id="cloudLoadBtn" class="btn btn-secondary btn-sm">↺ Load from Sync Key</button>
+                <button type="button" id="cloudSaveBtn" class="btn btn-primary btn-sm">☁ Save to Key</button>
+                <button type="button" id="cloudLoadBtn" class="btn btn-secondary btn-sm">↺ Load from Key</button>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- Upload Local PDF -->
         <div class="panel-card">
-          <h2>📊 Subject-Wise Progress</h2>
+          <h2>📄 Upload Your Own PDF</h2>
+          <p class="muted">Add school Pre-Boards or coaching test PDFs so you can solve them with the built-in exam timer &amp; notes.</p>
+          <form id="uploadForm" class="stack-form">
+            <input type="text" id="uploadTitle" class="input" placeholder="Paper Title (e.g. School Pre-Board Physics)" required />
+            <div class="two-col">
+              <input type="text" id="uploadSubject" class="input" placeholder="Subject (e.g. Physics)" required />
+              <input type="text" id="uploadSession" class="input" placeholder="Label (e.g. Pre-Board)" value="Pre-Board" />
+            </div>
+            <label class="file-label">
+              <span>Question Paper PDF (required)</span>
+              <input type="file" id="uploadPdfFile" accept="application/pdf,.pdf" required />
+            </label>
+            <label class="file-label">
+              <span>Answer Key PDF (optional)</span>
+              <input type="file" id="uploadMsFile" accept="application/pdf,.pdf" />
+            </label>
+            <button type="submit" class="btn btn-primary">Upload to My Library</button>
+          </form>
+        </div>
+
+        <!-- Import URL -->
+        <div class="panel-card">
+          <h2>🔗 Add Paper from a Web Link</h2>
+          <p class="muted">Paste any public PDF or ZIP URL to view and practice it inside APEX BOARD.</p>
+          <form id="importUrlForm" class="stack-form">
+            <input type="text" id="importTitle" class="input" placeholder="Paper Title" required />
+            <div class="two-col">
+              <input type="text" id="importSubject" class="input" placeholder="Subject" required />
+              <input type="text" id="importYear" class="input" placeholder="Year" value="2026" />
+            </div>
+            <input type="url" id="importPaperUrl" class="input" placeholder="https://.../question-paper.pdf" required />
+            <input type="url" id="importMsUrl" class="input" placeholder="Optional Answer Key PDF URL" />
+            <button type="submit" class="btn btn-primary">Add to Library</button>
+          </form>
+        </div>
+
+        <!-- Web PDF Search -->
+        <div class="panel-card span-2">
+          <h2>🌐 Find More Papers on the Web</h2>
+          <p class="muted">Search Internet Archive &amp; LearnCBSE for extra chapter-wise PYQs and pre-boards.</p>
+          <form id="webSearchForm" class="web-search-form">
+            <input type="text" id="webSubjectInput" class="input" placeholder="Subject (e.g. Physics, Science)" />
+            <input type="text" id="webQueryInput" class="input" placeholder="Topic (e.g. Electrostatics, Trigonometry)" />
+            <select id="webKindSelect" class="select">
+              <option value="pdf">Direct PDFs</option>
+              <option value="chapterwise">Chapter-wise PYQs</option>
+              <option value="preboard">Pre-Board Papers</option>
+              <option value="all">All Resources</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Search</button>
+          </form>
+          <div id="webSearchResults" class="web-results"></div>
+        </div>
+
+        <!-- Curated Open Portals -->
+        <div class="panel-card span-2">
+          <div class="panel-header">
+            <div>
+              <h2>📚 More Trusted Study Websites</h2>
+              <p class="muted">NCERT Textbooks, NCERT Exemplar, DIKSHA, SelfStudys, LearnCBSE &amp; KVS portals.</p>
+            </div>
+            <input type="text" id="altSubjectFilter" class="input input-sm" placeholder="Filter by subject..." />
+          </div>
+          <div id="altSourcesGrid" class="alt-sources-grid"></div>
+        </div>
+
+        <!-- Subject Progress & Notes -->
+        <div class="panel-card">
+          <h2>📊 Subject Progress</h2>
           <div id="subjectProgressList" class="progress-list"></div>
         </div>
         <div class="panel-card">
-          <h2>⏱️ Recent Mock Timer Sessions</h2>
+          <h2>⏱️ Recent Timer Sessions</h2>
           <div id="timerLogsList" class="timer-logs-list"></div>
         </div>
         <div class="panel-card span-2">
-          <h2>📝 Tracked Papers &amp; Personal Notes</h2>
+          <h2>📝 My Notes &amp; Tracked Papers</h2>
           <div id="trackedPapersList" class="tracked-papers-list"></div>
         </div>
       </div>
@@ -412,16 +375,16 @@
 
       <div class="workspace-view-tabs">
         <button class="ws-tab active" data-view="paper">Question Paper</button>
-        <button class="ws-tab" data-view="ms" id="wsMsTab">Marking Scheme</button>
-        <button class="ws-tab" data-view="split" id="wsSplitTab">Split View (QP + MS)</button>
-        <button class="ws-tab hidden" data-view="topper" id="wsTopperTab">Topper Script</button>
+        <button class="ws-tab" data-view="ms" id="wsMsTab">Answer Key</button>
+        <button class="ws-tab" data-view="split" id="wsSplitTab">Side-by-Side</button>
+        <button class="ws-tab hidden" data-view="topper" id="wsTopperTab">Topper Answer</button>
       </div>
 
       <div class="workspace-actions">
-        <button id="wsVideosBtn" class="btn btn-secondary btn-sm" title="Watch YouTube classes for this subject">🎥 Videos</button>
+        <button id="wsVideosBtn" class="btn btn-secondary btn-sm">🎥 Videos</button>
         <a id="wsDownloadBtn" class="btn btn-primary btn-sm" download>⬇ Download PDF</a>
         <button id="wsCacheBtn" class="btn btn-secondary btn-sm">💾 Save Offline</button>
-        <a id="wsExternalLink" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">↗ Open Original</a>
+        <a id="wsExternalLink" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">↗ Original</a>
         <button id="wsCloseBtn" class="btn btn-danger btn-sm">✕ Close</button>
       </div>
     </div>
@@ -431,7 +394,7 @@
         <div id="zipFilesBar" class="zip-files-bar hidden"></div>
         <div id="viewerLoading" class="viewer-loading hidden">
           <div class="spinner"></div>
-          <p id="viewerLoadingText">Fetching &amp; preparing PDF from CBSE...</p>
+          <p id="viewerLoadingText">Opening PDF...</p>
         </div>
         <div id="pdfFramesWrap" class="pdf-frames-wrap single">
           <div class="pdf-pane" id="panePrimary">
@@ -445,23 +408,23 @@
 
       <aside class="workspace-sidebar">
         <div class="side-section">
-          <h3>⏱️ Exam Timer (Mock Mode)</h3>
+          <h3>⏱️ Exam Timer</h3>
           <div class="timer-display" id="timerDisplay">03:00:00</div>
           <div class="timer-presets">
             <button class="btn btn-xs btn-ghost" data-mins="180">3h Exam</button>
             <button class="btn btn-xs btn-ghost" data-mins="15">15m Read</button>
-            <button class="btn btn-xs btn-ghost" data-mins="60">1h Drill</button>
+            <button class="btn btn-xs btn-ghost" data-mins="60">1h</button>
             <button class="btn btn-xs btn-ghost" data-mins="30">30m</button>
           </div>
           <div class="timer-controls">
             <button id="timerStartBtn" class="btn btn-primary btn-sm">▶ Start</button>
             <button id="timerResetBtn" class="btn btn-secondary btn-sm">↺ Reset</button>
-            <button id="timerLogBtn" class="btn btn-ghost btn-sm" title="Save completed study session">✓ Log</button>
+            <button id="timerLogBtn" class="btn btn-ghost btn-sm">✓ Save Time</button>
           </div>
         </div>
 
         <div class="side-section">
-          <h3>📌 Progress &amp; Score</h3>
+          <h3>📌 My Progress</h3>
           <div class="status-row">
             <select id="wsStatusSelect" class="select">
               <option value="todo">To Do</option>
@@ -469,7 +432,7 @@
               <option value="solved">Solved</option>
               <option value="revision">Needs Revision</option>
             </select>
-            <button id="wsBookmarkBtn" class="btn btn-secondary btn-sm">☆ Bookmark</button>
+            <button id="wsBookmarkBtn" class="btn btn-secondary btn-sm">☆ Save</button>
           </div>
           <div class="two-col" style="margin-top: 8px;">
             <input type="text" id="wsScoreInput" class="input" placeholder="Score (e.g. 64)" />
@@ -478,9 +441,9 @@
         </div>
 
         <div class="side-section flex-grow">
-          <h3>📝 Notes &amp; Mistake Log</h3>
-          <textarea id="wsNotesInput" class="notes-textarea" placeholder="Write weak topics, formulas you forgot, or tricky MCQs from this paper..."></textarea>
-          <span id="wsSaveNotice" class="muted save-notice">Auto-saved locally</span>
+          <h3>📝 Quick Notes</h3>
+          <textarea id="wsNotesInput" class="notes-textarea" placeholder="Write formulas, mistakes, or topics to revise..."></textarea>
+          <span id="wsSaveNotice" class="muted save-notice">Auto-saved</span>
         </div>
       </aside>
     </div>
@@ -499,7 +462,7 @@
       <div class="workspace-actions">
         <button id="vmWatchedBtn" class="btn btn-secondary btn-sm">✓ Mark Watched</button>
         <button id="vmSaveBtn" class="btn btn-secondary btn-sm">☆ Save Class</button>
-        <a id="vmYtLink" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">↗ Open on YouTube</a>
+        <a id="vmYtLink" class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer">↗ YouTube</a>
         <button id="vmCloseBtn" class="btn btn-danger btn-sm">✕ Close</button>
       </div>
     </div>
@@ -510,8 +473,8 @@
       <aside class="workspace-sidebar">
         <div class="side-section flex-grow">
           <h3>📝 Class Notes</h3>
-          <textarea id="vmNotesInput" class="notes-textarea" placeholder="Write key formulas, timestamps, or concepts from this video lecture..."></textarea>
-          <span id="vmSaveNotice" class="muted save-notice">Auto-saved to your profile</span>
+          <textarea id="vmNotesInput" class="notes-textarea" placeholder="Write key points or formulas from this video..."></textarea>
+          <span id="vmSaveNotice" class="muted save-notice">Auto-saved</span>
         </div>
       </aside>
     </div>
