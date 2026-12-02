@@ -81,6 +81,7 @@ function getPaperTracking(id) {
 
 function badgeClass(cat) {
   if (cat === 'PYQ' || cat === 'COMPTT') return 'badge-pyq';
+  if (cat === 'KVS') return 'badge-kvs';
   if (cat === 'APQ') return 'badge-apq';
   if (cat === 'QB') return 'badge-qb';
   if (cat === 'TOPPER') return 'badge-topper';
@@ -592,14 +593,14 @@ function renderQuickStats() {
   const total = items.length;
   const sqp = items.filter((i) => i.category === 'SQP').length;
   const pyq = items.filter((i) => i.category === 'PYQ' || i.category === 'COMPTT').length;
+  const kvs = items.filter((i) => i.category === 'KVS').length;
   const solved = Object.values(state.userState.papers || {}).filter((p) => p.status === 'solved').length;
-  const cached = items.filter((i) => i.paperCached).length;
 
   $('#quickStatsStrip').innerHTML = `
     <div class="stat-box"><div class="stat-val">${total}</div><div class="stat-lbl">Class ${cls} Papers</div></div>
     <div class="stat-box"><div class="stat-val">${sqp}</div><div class="stat-lbl">Official SQPs &amp; Skill</div></div>
     <div class="stat-box"><div class="stat-val">${pyq}</div><div class="stat-lbl">Board &amp; Comptt PYQs</div></div>
-    <div class="stat-box"><div class="stat-val">${cached}</div><div class="stat-lbl">Saved Offline Ready</div></div>
+    <div class="stat-box"><div class="stat-val">${kvs}</div><div class="stat-lbl">KVS Pre-Boards &amp; QB</div></div>
     <div class="stat-box"><div class="stat-val">${solved}</div><div class="stat-lbl">Solved by You</div></div>
   `;
 }
