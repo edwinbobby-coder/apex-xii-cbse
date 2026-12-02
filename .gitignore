@@ -1,0 +1,7 @@
+downloads/
+uploads/
+dist/
+data/user-state.json
+data/profiles/
+.DS_Store
+Thumbs.db

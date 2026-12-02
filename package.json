@@ -1,0 +1,12 @@
+{
+  "name": "cbse-class12-papers-hub",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Class 12 CBSE Question Papers, Marking Schemes, Topper Answers & Multi-Source Study Workspace",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node --use-system-ca server.mjs",
+    "sync": "node --use-system-ca scripts/sync-catalog.mjs",
+    "sync:videos": "node --use-system-ca scripts/sync-videos.mjs"
+  }
+}
