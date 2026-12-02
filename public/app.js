@@ -164,6 +164,7 @@ async function loadAllData() {
     ? {
         ...serverUserData,
         profile: { ...(serverUserData.profile || {}), ...(localUser.profile || {}) },
+        streak: localUser.streak || serverUserData.streak || { activeDays: [] },
         stream: localUser.stream || serverUserData.stream || 'all',
         papers: localUser.papers || {},
         videos: localUser.videos || {},
