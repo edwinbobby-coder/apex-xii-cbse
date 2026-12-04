@@ -41,6 +41,10 @@ const state = {
   activeZipFiles: [],
   selectedPrimaryUrl: '',
   selectedSecondaryUrl: '',
+  pdfPanes: {
+    primary: { url: '', doc: null, scale: 1.25, renderToken: 0 },
+    secondary: { url: '', doc: null, scale: 1.15, renderToken: 0 }
+  },
   timer: {
     totalSec: 180 * 60,
     remainingSec: 180 * 60,
@@ -783,6 +787,124 @@ function renderZipBar(files, currentUrl, onSelect) {
   });
 }
 
+let pdfjsLibPromise = null;
+async function getPdfJs() {
+  if (!pdfjsLibPromise) {
+    pdfjsLibPromise = import('/vendor/pdf.min.mjs').then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+      return lib;
+    });
+  }
+  return pdfjsLibPromise;
+}
+
+async function renderPdfPane(paneKey, url) {
+  const isPrimary = paneKey === 'primary';
+  const scroller = $(isPrimary ? '#scrollerPrimary' : '#scrollerSecondary');
+  const iframe = $(isPrimary ? '#iframePrimary' : '#iframeSecondary');
+  const toolbar = $(isPrimary ? '#toolbarPrimary' : '#toolbarSecondary');
+  const infoEl = $(isPrimary ? '#pageInfoPrimary' : '#pageInfoSecondary');
+  const zoomEl = $(isPrimary ? '#zoomPrimary' : '#zoomSecondary');
+  const paneState = state.pdfPanes[paneKey];
+  const token = ++paneState.renderToken;
+  paneState.url = url || '';
+
+  if (!scroller || !iframe) return;
+  if (!url || url === 'about:blank') {
+    scroller.innerHTML = '';
+    iframe.src = 'about:blank';
+    return;
+  }
+
+  // Only local/same-origin or blob PDFs can be fetched via PDF.js without CORS issues
+  const canUsePdfJs = url.startsWith('/api/') || url.startsWith('blob:') || url.startsWith(window.location.origin);
+  if (!canUsePdfJs) {
+    scroller.classList.add('hidden');
+    toolbar?.classList.add('hidden');
+    iframe.classList.remove('hidden');
+    iframe.src = url;
+    return;
+  }
+
+  iframe.classList.add('hidden');
+  iframe.src = 'about:blank';
+  scroller.classList.remove('hidden');
+  toolbar?.classList.remove('hidden');
+  scroller.innerHTML = '<div class="muted" style="padding:24px;color:#cbd5e1;">Rendering PDF pages...</div>';
+  if (infoEl) infoEl.textContent = 'Loading PDF...';
+  if (zoomEl) zoomEl.textContent = `${Math.round((paneState.scale / 1.25) * 100)}%`;
+
+  try {
+    const pdfjs = await getPdfJs();
+    const loadingTask = pdfjs.getDocument(url);
+    const pdfDoc = await loadingTask.promise;
+    if (token !== paneState.renderToken) return;
+    paneState.doc = pdfDoc;
+
+    const total = pdfDoc.numPages;
+    if (infoEl) infoEl.textContent = `${total} page${total === 1 ? '' : 's'}`;
+    scroller.innerHTML = '';
+
+    const renderedPages = new Set();
+    const renderOnePage = async (pageNum, wrap) => {
+      if (renderedPages.has(pageNum) || token !== paneState.renderToken) return;
+      renderedPages.add(pageNum);
+      const page = await pdfDoc.getPage(pageNum);
+      if (token !== paneState.renderToken) return;
+
+      const availW = Math.max(280, scroller.clientWidth - 34);
+      const baseVp = page.getViewport({ scale: 1 });
+      const fitScale = (availW / baseVp.width) * (paneState.scale / 1.25);
+      const scale = Math.max(0.6, Math.min(2.6, fitScale));
+      const viewport = page.getViewport({ scale });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width * dpr);
+      canvas.height = Math.floor(viewport.height * dpr);
+      canvas.style.width = `${Math.floor(viewport.width)}px`;
+      canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      if (token !== paneState.renderToken) return;
+      wrap.innerHTML = '';
+      wrap.appendChild(canvas);
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const pNum = Number(entry.target.dataset.page);
+          renderOnePage(pNum, entry.target);
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { root: scroller, rootMargin: '500px 0px' });
+
+    for (let p = 1; p <= total; p++) {
+      const wrap = document.createElement('div');
+      wrap.className = 'pdf-page-wrap';
+      wrap.dataset.page = String(p);
+      wrap.innerHTML = `<div class="pdf-page-placeholder">Page ${p} / ${total}</div>`;
+      scroller.appendChild(wrap);
+      if (p <= 2) {
+        await renderOnePage(p, wrap);
+      } else {
+        observer.observe(wrap);
+      }
+    }
+  } catch (err) {
+    if (token !== paneState.renderToken) return;
+    // Fallback to native iframe if PDF.js hits any error
+    scroller.classList.add('hidden');
+    toolbar?.classList.add('hidden');
+    iframe.classList.remove('hidden');
+    iframe.src = url;
+  }
+}
+
 async function switchWorkspaceView(view) {
   const paper = state.activePaper;
   if (!paper) return;
@@ -792,19 +914,17 @@ async function switchWorkspaceView(view) {
 
   const wrap = $('#pdfFramesWrap');
   const pane2 = $('#paneSecondary');
-  const iframe1 = $('#iframePrimary');
-  const iframe2 = $('#iframeSecondary');
 
   if (view === 'paper') {
     wrap.className = 'pdf-frames-wrap single';
     pane2.classList.add('hidden');
     const resolved = await resolveAssetForViewer(paper.paperUrl, 'Question Paper');
     state.selectedPrimaryUrl = resolved.serveUrl;
-    iframe1.src = resolved.serveUrl;
+    renderPdfPane('primary', resolved.serveUrl);
     $('#wsDownloadBtn').href = buildDownloadHref(resolved.serveUrl, paper.title);
     $('#wsExternalLink').href = resolved.serveUrl || paper.paperUrl;
     const selectFile = (url) => {
-      iframe1.src = url;
+      renderPdfPane('primary', url);
       $('#wsDownloadBtn').href = buildDownloadHref(url, paper.title);
       $('#wsExternalLink').href = url;
       renderZipBar(resolved.files, url, selectFile);
@@ -814,11 +934,13 @@ async function switchWorkspaceView(view) {
     wrap.className = 'pdf-frames-wrap single';
     pane2.classList.add('hidden');
     const resolved = await resolveAssetForViewer(paper.markingSchemeUrl, 'Marking Scheme');
-    iframe1.src = resolved.serveUrl;
+    renderPdfPane('primary', resolved.serveUrl);
     $('#wsDownloadBtn').href = buildDownloadHref(resolved.serveUrl, `${paper.title}-MS`);
+    $('#wsExternalLink').href = resolved.serveUrl || paper.markingSchemeUrl;
     const selectFile = (url) => {
-      iframe1.src = url;
+      renderPdfPane('primary', url);
       $('#wsDownloadBtn').href = buildDownloadHref(url, `${paper.title}-MS`);
+      $('#wsExternalLink').href = url;
       renderZipBar(resolved.files, url, selectFile);
     };
     renderZipBar(resolved.files, resolved.serveUrl, selectFile);
@@ -829,12 +951,14 @@ async function switchWorkspaceView(view) {
       resolveAssetForViewer(paper.paperUrl, 'Question Paper'),
       resolveAssetForViewer(paper.markingSchemeUrl, 'Marking Scheme')
     ]);
-    iframe1.src = pRes.serveUrl;
-    iframe2.src = mRes.serveUrl;
+    renderPdfPane('primary', pRes.serveUrl);
+    renderPdfPane('secondary', mRes.serveUrl);
     $('#wsDownloadBtn').href = buildDownloadHref(pRes.serveUrl, paper.title);
+    $('#wsExternalLink').href = pRes.serveUrl || paper.paperUrl;
     const selectFile = (url) => {
-      iframe1.src = url;
+      renderPdfPane('primary', url);
       $('#wsDownloadBtn').href = buildDownloadHref(url, paper.title);
+      $('#wsExternalLink').href = url;
       renderZipBar(pRes.files, url, selectFile);
     };
     renderZipBar(pRes.files, pRes.serveUrl, selectFile);
@@ -843,15 +967,16 @@ async function switchWorkspaceView(view) {
     pane2.classList.add('hidden');
     $('#zipFilesBar').classList.add('hidden');
     const resolved = await resolveAssetForViewer(paper.modelAnswerUrl, 'Topper Model Answer');
-    iframe1.src = resolved.serveUrl;
+    renderPdfPane('primary', resolved.serveUrl);
     $('#wsDownloadBtn').href = buildDownloadHref(resolved.serveUrl, `${paper.title}-Topper`);
+    $('#wsExternalLink').href = resolved.serveUrl || paper.modelAnswerUrl;
   }
 }
 
 function closeWorkspace() {
   $('#workspaceModal').classList.add('hidden');
-  $('#iframePrimary').src = 'about:blank';
-  $('#iframeSecondary').src = 'about:blank';
+  renderPdfPane('primary', 'about:blank');
+  renderPdfPane('secondary', 'about:blank');
   document.body.style.overflow = '';
   state.activePaper = null;
   renderPapers();
@@ -1478,6 +1603,15 @@ function bindEvents() {
 
   // Workspace controls
   $('#wsCloseBtn').onclick = closeWorkspace;
+  $$('[data-zoom]').forEach((btn) => {
+    btn.onclick = () => {
+      const pane = btn.dataset.pane === 'secondary' ? 'secondary' : 'primary';
+      const dir = btn.dataset.zoom === 'in' ? 0.2 : -0.2;
+      const pState = state.pdfPanes[pane];
+      pState.scale = Math.max(0.75, Math.min(2.5, pState.scale + dir));
+      if (pState.url) renderPdfPane(pane, pState.url);
+    };
+  });
   if ($('#wsToggleSidebarBtn')) {
     $('#wsToggleSidebarBtn').onclick = () => {
       const body = $('.workspace-body');

@@ -562,8 +562,28 @@ body {
 .pdf-frames-wrap { flex: 1; display: grid; min-height: 0; }
 .pdf-frames-wrap.single { grid-template-columns: 1fr; }
 .pdf-frames-wrap.split { grid-template-columns: 1fr 1fr; gap: 2px; background: var(--border); }
-.pdf-pane { width: 100%; height: 100%; min-height: 0; }
-.pdf-pane iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.pdf-pane { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; background: #0f172a; }
+.pdf-pane iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: #fff; }
+.pdf-toolbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  font-size: 0.8rem; font-weight: 700;
+}
+.pdf-zoom-controls { display: flex; align-items: center; gap: 6px; }
+.pdf-canvas-scroller {
+  flex: 1; overflow-y: auto; overflow-x: auto; padding: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  background: #1e293b;
+}
+.pdf-page-wrap {
+  background: #fff; border-radius: 6px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  overflow: hidden; position: relative; flex-shrink: 0;
+}
+.pdf-page-wrap canvas { display: block; max-width: 100%; height: auto; }
+.pdf-page-placeholder {
+  width: 640px; max-width: 92vw; height: 840px; display: grid; place-items: center;
+  color: #475569; font-weight: 700; background: #f8fafc;
+}
 
 .workspace-sidebar {
   background: var(--surface-solid); border-left: 1px solid var(--border);

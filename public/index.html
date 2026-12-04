@@ -408,10 +408,28 @@
         </div>
         <div id="pdfFramesWrap" class="pdf-frames-wrap single">
           <div class="pdf-pane" id="panePrimary">
-            <iframe id="iframePrimary" title="Question Paper Viewer"></iframe>
+            <div class="pdf-toolbar" id="toolbarPrimary">
+              <span class="pdf-page-info" id="pageInfoPrimary">Loading PDF...</span>
+              <div class="pdf-zoom-controls">
+                <button class="btn btn-xs btn-ghost" data-zoom="out" data-pane="primary">−</button>
+                <span class="muted" id="zoomPrimary">100%</span>
+                <button class="btn btn-xs btn-ghost" data-zoom="in" data-pane="primary">+</button>
+              </div>
+            </div>
+            <div class="pdf-canvas-scroller" id="scrollerPrimary"></div>
+            <iframe id="iframePrimary" class="hidden" title="Question Paper Fallback Viewer"></iframe>
           </div>
           <div class="pdf-pane hidden" id="paneSecondary">
-            <iframe id="iframeSecondary" title="Marking Scheme Viewer"></iframe>
+            <div class="pdf-toolbar" id="toolbarSecondary">
+              <span class="pdf-page-info" id="pageInfoSecondary">Answer Key</span>
+              <div class="pdf-zoom-controls">
+                <button class="btn btn-xs btn-ghost" data-zoom="out" data-pane="secondary">−</button>
+                <span class="muted" id="zoomSecondary">100%</span>
+                <button class="btn btn-xs btn-ghost" data-zoom="in" data-pane="secondary">+</button>
+              </div>
+            </div>
+            <div class="pdf-canvas-scroller" id="scrollerSecondary"></div>
+            <iframe id="iframeSecondary" class="hidden" title="Marking Scheme Fallback Viewer"></iframe>
           </div>
         </div>
       </div>
