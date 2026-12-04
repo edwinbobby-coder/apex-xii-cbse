@@ -534,14 +534,15 @@ body {
 .ws-tab.active { background: var(--surface-solid); color: var(--primary); }
 .workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.workspace-body { flex: 1; display: grid; grid-template-columns: 1fr 310px; min-height: 0; }
-.workspace-body.full-viewer { grid-template-columns: 1fr; }
+.workspace-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 310px; min-height: 0; min-width: 0; }
+.workspace-body.full-viewer { grid-template-columns: minmax(0, 1fr); }
 .workspace-body.full-viewer .workspace-sidebar { display: none; }
-.workspace-viewer-area { display: flex; flex-direction: column; min-height: 0; position: relative; background: #1e293b; }
+.workspace-viewer-area { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; position: relative; background: #1e293b; }
 .zip-files-bar {
   display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 8px 12px; background: var(--surface-solid);
-  border-bottom: 1px solid var(--border); align-items: center; scrollbar-width: thin;
+  border-bottom: 1px solid var(--border); align-items: center; scrollbar-width: thin; max-width: 100%; min-width: 0;
 }
+.zip-files-bar > span { flex: 0 0 auto; white-space: nowrap; }
 .zip-pill {
   flex: 0 0 auto; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
@@ -589,7 +590,7 @@ body {
 
 @media (max-width: 980px) {
   .simple-search-row, .hero-arena, .filter-controls, .video-filter-controls, .web-search-form, .other-means-grid, .workspace-body, .video-modal-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .span-2 { grid-column: span 1; }
   .workspace-modal { overflow-y: auto; }
