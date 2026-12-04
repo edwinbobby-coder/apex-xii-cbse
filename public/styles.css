@@ -535,13 +535,15 @@ body {
 .workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .workspace-body { flex: 1; display: grid; grid-template-columns: 1fr 310px; min-height: 0; }
+.workspace-body.full-viewer { grid-template-columns: 1fr; }
+.workspace-body.full-viewer .workspace-sidebar { display: none; }
 .workspace-viewer-area { display: flex; flex-direction: column; min-height: 0; position: relative; background: #1e293b; }
 .zip-files-bar {
-  display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--surface-solid);
-  border-bottom: 1px solid var(--border); align-items: center;
+  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 8px 12px; background: var(--surface-solid);
+  border-bottom: 1px solid var(--border); align-items: center; scrollbar-width: thin;
 }
 .zip-pill {
-  padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+  flex: 0 0 auto; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
 }
 .zip-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -590,5 +592,9 @@ body {
     grid-template-columns: 1fr;
   }
   .span-2 { grid-column: span 1; }
-  .workspace-sidebar { max-height: 45vh; border-left: 0; border-top: 1px solid var(--border); }
+  .workspace-modal { overflow-y: auto; }
+  .workspace-body { flex: none; min-height: 85vh; }
+  .workspace-viewer-area { min-height: 68vh; }
+  .pdf-frames-wrap, .pdf-pane, .pdf-pane iframe { min-height: 62vh; }
+  .workspace-sidebar { max-height: none; border-left: 0; border-top: 1px solid var(--border); }
 }

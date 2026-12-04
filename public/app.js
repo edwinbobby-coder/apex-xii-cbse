@@ -266,18 +266,18 @@ function applyClassLevelUI() {
 function renderSubjectDock() {
   const dock = $('#subjectDock');
   if (!dock) return;
-  const counts = new Map();
-  for (const item of getClassCatalog()) {
-    counts.set(item.subject, (counts.get(item.subject) || 0) + 1);
-  }
+  const classItems = getClassCatalog();
   const list = state.filters.classLevel === '10' ? DOCK_SUBJECTS_10 : DOCK_SUBJECTS_12;
-  dock.innerHTML = list.map((s) => `
-    <button class="dock-tile ${state.filters.subject === s.name ? 'active' : ''}" data-dock-subj="${escapeHtml(s.name)}">
-      <span>${s.icon}</span>
-      <span>${escapeHtml(s.name)}</span>
-      <span class="dock-count">${counts.get(s.name) || 0}</span>
-    </button>
-  `).join('');
+  dock.innerHTML = list.map((s) => {
+    const count = classItems.filter((item) => matchesSubjectFilter(item.subject, s.name)).length;
+    return `
+      <button class="dock-tile ${state.filters.subject === s.name ? 'active' : ''}" data-dock-subj="${escapeHtml(s.name)}">
+        <span>${s.icon}</span>
+        <span>${escapeHtml(s.name)}</span>
+        <span class="dock-count">${count}</span>
+      </button>
+    `;
+  }).join('');
 }
 
 function getOrCreateClientId() {
@@ -607,6 +607,15 @@ function renderQuickStats() {
   `;
 }
 
+function matchesSubjectFilter(itemSubject, selectedSubject) {
+  if (!selectedSubject) return true;
+  if (itemSubject === selectedSubject) return true;
+  if (selectedSubject === 'Accountancy') {
+    return /\baccountancy\b/i.test(itemSubject);
+  }
+  return false;
+}
+
 function getFilteredPapers() {
   const f = state.filters;
   const q = f.search.trim().toLowerCase();
@@ -614,7 +623,7 @@ function getFilteredPapers() {
   return getClassCatalog().filter((item) => {
     if (f.stream !== 'all' && !(item.streams || []).includes(f.stream)) return false;
     if (f.category !== 'ALL' && item.category !== f.category) return false;
-    if (f.subject && item.subject !== f.subject) return false;
+    if (f.subject && !matchesSubjectFilter(item.subject, f.subject)) return false;
     if (f.year && String(item.year) !== String(f.year)) return false;
     if (f.onlyCached && !item.paperCached) return false;
     if (f.onlyWithMs && !item.markingSchemeUrl) return false;
@@ -793,9 +802,11 @@ async function switchWorkspaceView(view) {
     state.selectedPrimaryUrl = resolved.serveUrl;
     iframe1.src = resolved.serveUrl;
     $('#wsDownloadBtn').href = buildDownloadHref(resolved.serveUrl, paper.title);
+    $('#wsExternalLink').href = resolved.serveUrl || paper.paperUrl;
     const selectFile = (url) => {
       iframe1.src = url;
       $('#wsDownloadBtn').href = buildDownloadHref(url, paper.title);
+      $('#wsExternalLink').href = url;
       renderZipBar(resolved.files, url, selectFile);
     };
     renderZipBar(resolved.files, resolved.serveUrl, selectFile);
@@ -1467,6 +1478,14 @@ function bindEvents() {
 
   // Workspace controls
   $('#wsCloseBtn').onclick = closeWorkspace;
+  if ($('#wsToggleSidebarBtn')) {
+    $('#wsToggleSidebarBtn').onclick = () => {
+      const body = $('.workspace-body');
+      if (!body) return;
+      const full = body.classList.toggle('full-viewer');
+      $('#wsToggleSidebarBtn').textContent = full ? '◧ Show Notes' : '⛶ Full PDF';
+    };
+  }
   $('#wsVideosBtn').onclick = () => {
     const subj = state.activePaper?.subject || '';
     closeWorkspace();
